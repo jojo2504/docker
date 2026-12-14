@@ -3,6 +3,7 @@
 Repo for the Docker course. Two parts:
 
 - [`jonathan-td/`](jonathan-td/): the 6 labs (TD), each with its code at the end of the lab and the command outputs (`evidence/`)
+- [`Raphaël-td/`](Raphaël-td/): the 6 labs (TD)
 - [`usecase/`](usecase/): the final project, presented as a payment order ledger that follows the TD06 architecture
 
 ## Labs
@@ -20,4 +21,4 @@ Repo for the Docker course. Two parts:
 
 TD01, TD02, TD03 and TD06, the project decisions and the release approval were done by me. TD04 and TD05 were done by me with the help of an AI assistant (details in [`usecase/CONTRIBUTION.md`](usecase/CONTRIBUTION.md)).
 
-Participation: speaker at Lab 1 on November 3, 2026 (+1 point).
+Participation: speaker at Lab 1 on November 3, 2026 (+1 point). Jonathan Tran
