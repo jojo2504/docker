@@ -1,0 +1,10 @@
+# captured_at_utc=2026-12-02T16:29:58Z
+# Diagnosis: Windows host port 8080 is owned by TNSLSNR (Oracle listener, PID 4524), observed via Get-NetTCPConnection; not a Docker object.
+$ docker inspect --format {{.Name}} lab={{index .Config.Labels "course.lab"}} state={{.State.Status}} td01-web
+/td01-web lab=TD01 state=created
+exit_code=0
+
+$ docker rm td01-web
+td01-web
+exit_code=0
+

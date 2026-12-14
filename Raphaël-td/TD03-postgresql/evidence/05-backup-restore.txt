@@ -1,0 +1,34 @@
+# captured_at_utc=2026-12-02T16:56:25Z
+.gitignore:9:/backups/	backups/td03.dump
+working_postgres_before=c7f1c7c79d4d4a4644c8e3e7eb2530d4f8ae6b8e3e5acaa1264454400c5662c4 started=2026-12-02T16:55:45.973770122Z
+1|td03-sql-marker-20261202T165543Z
+2|td03-api-marker
+source_container=/postgres (c7f1c7c79d4d)
+backup_path=/mnt/c/esilv/A4/Docker Courses/Docker_DevOps_Foundations_ESILV_2026-2027_DVL_final/docker-delivery/backups/td03.dump
+size_bytes=2749
+sha256=1be5bd3e84038ab1607420797566d14dbbfce2ce8d2274d8666843ec4659ebff
+PASS backup: non-empty, listable custom-format archive with checksum
+backup exit_code=0
+$ lab checks
+test -s: nonempty
+216; 1259 16386 TABLE public items delivery
+215; 1259 16385 SEQUENCE public items_id_seq delivery
+3456; 0 0 SEQUENCE OWNED BY public items_id_seq delivery
+3449; 0 16386 TABLE DATA public items delivery
+3457; 0 0 SEQUENCE SET public items_id_seq delivery
+1be5bd3e84038ab1607420797566d14dbbfce2ce8d2274d8666843ec4659ebff  backups/td03.dump
+## restore into disposable target
+td03.dump: OK
+restore_target=restore-test-20261202t165625z volume=docker-delivery_restore-test-20261202t165625z network=none
+restore_elapsed_ms=67
+restored_items=2
+1|td03-sql-marker-20261202T165543Z
+2|td03-api-marker
+cleanup: removed restore-test-20261202t165625z and docker-delivery_restore-test-20261202t165625z only
+PASS restore: checksum verified, archive restored into disposable target
+restore exit_code=0
+## working database unchanged
+working_postgres_after=c7f1c7c79d4d4a4644c8e3e7eb2530d4f8ae6b8e3e5acaa1264454400c5662c4 started=2026-12-02T16:55:45.973770122Z
+COMPARE working container: SAME (not restarted)
+COMPARE working rows: UNCHANGED
+(no restore-test objects listed above = cleaned)

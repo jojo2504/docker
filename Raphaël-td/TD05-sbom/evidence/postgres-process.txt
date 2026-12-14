@@ -1,0 +1,7 @@
+USER                PID                 PPID                COMMAND
+70                  61678               61656               postgres
+70                  61710               61678               postgres: checkpointer
+70                  61711               61678               postgres: background writer
+70                  61713               61678               postgres: walwriter
+70                  61714               61678               postgres: autovacuum launcher
+70                  61715               61678               postgres: logical replication launcher

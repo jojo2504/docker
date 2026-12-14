@@ -1,0 +1,8 @@
+# captured_at_utc=2026-12-02T16:52:45Z
+created network td03-private
+59e7527ec4764792e4adc7be06faca6e3f45afbe2828eebb00c1eeb9938e8890
+waiting for PostgreSQL readiness..
+3aa57a3aad9f6c11bd6ae01f476f8e73b7a99804c8f7eab05605cebbd231e518
+waiting for API readiness (private peer check)............................................................
+ERROR: API did not become ready
+td03-run exit_code=2

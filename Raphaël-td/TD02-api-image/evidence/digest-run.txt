@@ -1,0 +1,16 @@
+# captured_at_utc=2026-12-02T16:50:44Z
+lab=TD02
+td02-api
+d0824cefe5a97c9341482b653b8a7cf65d3d1acbbdcfad8dca2e1cffc961a259
+running_image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded
+{"application":"delivery-api","status":"ok"}
+ http=200
+version={"application":"delivery-api","environment":"course-lab","git_sha":"ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c","version":"0.2.0"}
+label_revision=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+build_release_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c observed_git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+COMPARE: MATCH
+{"dependency":"postgres","status":"not_ready"}
+ http=503
+## step 5 cleanup
+td02-api
+td02-api absent: OK

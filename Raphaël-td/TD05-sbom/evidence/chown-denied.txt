@@ -1,0 +1,3 @@
+CapEff:	0000000000000000
+chown: changing ownership of '/app': Read-only file system
+chown_exit=1

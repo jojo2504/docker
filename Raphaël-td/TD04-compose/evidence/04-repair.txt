@@ -1,0 +1,8 @@
+# repair 2026-12-02T17:00:21Z
+ nginx/nginx.conf | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+(empty diff = back to known-good c4fad30)
+ Container docker-delivery-proxy-1  Healthy
+api container untouched
+postgres container untouched
+nginx.conf identical to known-good c4fad30ec11b1663c5c4de74fff1d65a910197c5

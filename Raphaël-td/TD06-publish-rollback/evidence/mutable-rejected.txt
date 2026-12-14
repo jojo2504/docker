@@ -1,0 +1,4 @@
+ERROR: refusing 'delivery-api:mutable-tag': only an immutable lower-case ghcr.io/...@sha256:<64-hex> digest is accepted
+ERROR: refusing 'ghcr.io/torrk963/docker-delivery/delivery-api:latest': only an immutable lower-case ghcr.io/...@sha256:<64-hex> digest is accepted
+exit_code=2
+exit_code_latest_tag=2

@@ -1,0 +1,16 @@
+# captured_at_utc=2026-12-02T17:17:50Z
+ci-run headSha matches release_sha and conclusion=success
+release.env: OK
+sbom.cdx.json: OK
+vulnerabilities.json: OK
+scan-policy.txt: OK
+sbom json ok
+vuln json ok
+artifact git_sha == release_sha
+D != P
+candidate=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17
+source=16c036e4e5e74451746d580b8dfd95bf485031d5
+run_id=46932599411
+## independent digest inspection
+ERROR: failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://ghcr.io/token?scope=repository%3Atorrk963%2Fdocker-delivery%2Fdelivery-api%3Apull&service=ghcr.io: 401 Unauthorized
+Error response from daemon: Get "https://ghcr.io/v2/torrk963/docker-delivery/delivery-api/manifests/sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17": unauthorized

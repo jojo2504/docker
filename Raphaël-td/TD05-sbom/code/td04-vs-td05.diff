@@ -1,0 +1,56 @@
+diff --git a/compose.yaml b/compose.yaml
+index c04326f..e737a3c 100644
+--- a/compose.yaml
++++ b/compose.yaml
+@@ -28,6 +28,18 @@ services:
+       # Course-owned schema input, only applied to an empty data volume.
+       - ./db/init/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+     networks: [data]
++    # TD5: run directly as the image's postgres UID/GID (70). The entrypoint
++    # then skips its root-only chown/gosu step, so no capability is needed.
++    # Documented exception: the named data volume stays writable (it must),
++    # owned 70:70 mode 0700 (set by scripts/bootstrap.sh).
++    user: "70:70"
++    read_only: true
++    tmpfs:
++      - /var/run/postgresql:uid=70,gid=70,mode=0775,size=1m
++      - /tmp:uid=70,gid=70,mode=1777,size=16m
++    cap_drop: [ALL]
++    security_opt: ["no-new-privileges:true"]
++    shm_size: 64m
+     healthcheck:
+       test: ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "delivery", "--dbname", "delivery"]
+       interval: 5s
+@@ -55,8 +67,17 @@ services:
+         source: course-secret
+         target: /run/secrets
+         read_only: true
++    # TD5 least privilege: fixed non-root identity, immutable root filesystem,
++    # no capabilities, no privilege gain. Gunicorn's worker heartbeat files go
++    # to the /tmp tmpfs (worker_tmp_dir).
++    user: "10001:10001"
+     # Supplementary group allowed to read the 0440 password file.
+     group_add: ["20001"]
++    read_only: true
++    tmpfs:
++      - /tmp:uid=10001,gid=10001,mode=0700,size=16m
++    cap_drop: [ALL]
++    security_opt: ["no-new-privileges:true"]
+     expose: ["8000"]
+     networks: [edge, data]
+     depends_on:
+@@ -85,6 +106,14 @@ services:
+     volumes:
+       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+     networks: [edge]
++    # TD5: image already runs as UID 101 (nginx) on unprivileged port 8080.
++    # pid file and all temp paths are under /tmp (see nginx.conf).
++    user: "101:101"
++    read_only: true
++    tmpfs:
++      - /tmp:uid=101,gid=101,mode=0700,size=16m
++    cap_drop: [ALL]
++    security_opt: ["no-new-privileges:true"]
+     depends_on:
+       delivery-api:
+         condition: service_healthy

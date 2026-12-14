@@ -1,0 +1,15 @@
+# internal checks before repair 2026-12-02T16:59:55Z
+$ API from inside edge network (proxy container namespace, port 8000)
+{"dependency":"postgres","status":"ready"}
+ exit=0
+$ API on 8001 from proxy namespace
+wget: can't connect to remote host (172.21.0.2): Connection refused
+ exit=1
+$ API self-check inside its container
+{"dependency":"postgres","status":"ready"}
+
+$ PostgreSQL readiness
+127.0.0.1:5432 - accepting connections
+$ proxy own health
+ok
+ http=200

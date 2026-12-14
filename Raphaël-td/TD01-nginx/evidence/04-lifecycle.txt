@@ -1,0 +1,72 @@
+# captured_at_utc=2026-12-02T16:30:13Z
+original_id=8970961b9742f701da3878caf8d5ec25761ae17adef2222da79736aa71bf670e
+ps_a: 8970961b9742 Up 14 seconds 127.0.0.1:8081->8080/tcp
+$ curl http://127.0.0.1:8081/
+http_code=200
+exit_code=0
+
+## 1. stop  (2026-12-02T16:30:13Z)
+$ docker stop td01-web
+td01-web
+exit_code=0
+
+id_after_stop=8970961b9742f701da3878caf8d5ec25761ae17adef2222da79736aa71bf670e
+ps_a: 8970961b9742 Exited (0) Less than a second ago 
+$ curl http://127.0.0.1:8081/
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+http_code=000
+exit_code=7
+
+## 2. start (2026-12-02T16:30:14Z)
+$ docker start td01-web
+td01-web
+exit_code=0
+
+id_after_start=8970961b9742f701da3878caf8d5ec25761ae17adef2222da79736aa71bf670e
+ps_a: 8970961b9742 Up 2 seconds 127.0.0.1:8081->8080/tcp
+$ curl http://127.0.0.1:8081/
+http_code=200
+exit_code=0
+
+COMPARE original vs restarted: SAME
+
+## 3. stop + remove labelled TD1 object (2026-12-02T16:30:17Z)
+$ docker inspect --format lab={{index .Config.Labels "course.lab"}} env={{index .Config.Labels "course.environment"}} td01-web
+lab=TD01 env=course-lab
+exit_code=0
+
+$ docker stop td01-web
+td01-web
+exit_code=0
+
+$ docker rm td01-web
+td01-web
+exit_code=0
+
+ps_a after rm:
+(empty above = removed)
+$ curl http://127.0.0.1:8081/
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+http_code=000
+exit_code=7
+
+$ docker image inspect --format image_still_present id={{.Id}} nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+image_still_present id=sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201
+exit_code=0
+
+## 4. recreate from saved script (2026-12-02T16:30:18Z)
+$ bash scripts/td01-run.sh
+00f02dec61a296417735d1a34b4233499bf81115f32447ca8dbff1593a9a8a6c
+exit_code=0
+
+id_after_recreate=00f02dec61a296417735d1a34b4233499bf81115f32447ca8dbff1593a9a8a6c
+ps_a: 00f02dec61a2 Up 2 seconds 127.0.0.1:8081->8080/tcp
+$ curl http://127.0.0.1:8081/
+http_code=200
+exit_code=0
+
+COMPARE original vs recreated: DIFFERENT
+$ docker inspect --format image={{.Config.Image}} bindings={{json .HostConfig.PortBindings}} td01-web
+image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 bindings={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8081"}]}
+exit_code=0
+

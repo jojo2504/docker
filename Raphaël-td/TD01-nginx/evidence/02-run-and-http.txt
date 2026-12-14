@@ -1,0 +1,48 @@
+# captured_at_utc=2026-12-02T16:29:58Z  COURSE_HTTP_PORT=8081
+$ bash -n scripts/td01-run.sh
+exit_code=0
+
+$ bash scripts/td01-run.sh
+8970961b9742f701da3878caf8d5ec25761ae17adef2222da79736aa71bf670e
+exit_code=0
+
+$ curl --silent --show-error --include --max-time 5 http://127.0.0.1:8081/
+HTTP/1.1 200 OK
+Server: nginx/1.29.8
+Date: Wed, 02 Dec 2026 16:30:00 GMT
+Content-Type: text/html
+Content-Length: 896
+Last-Modified: Tue, 07 Apr 2026 12:09:53 GMT
+Connection: keep-alive
+ETag: "69d4f411-380"
+Accept-Ranges: bytes
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+html { color-scheme: light dark; }
+body { width: 35em; margin: 0 auto;
+font-family: Tahoma, Verdana, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, nginx is successfully installed and working.
+Further configuration is required for the web server, reverse proxy, 
+API gateway, load balancer, content cache, or other features.</p>
+
+<p>For online documentation and support please refer to
+<a href="https://nginx.org/">nginx.org</a>.<br/>
+To engage with the community please visit
+<a href="https://community.nginx.org/">community.nginx.org</a>.<br/>
+For enterprise grade support, professional services, additional 
+security features and capabilities please refer to
+<a href="https://f5.com/nginx">f5.com/nginx</a>.</p>
+
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+exit_code=0
+

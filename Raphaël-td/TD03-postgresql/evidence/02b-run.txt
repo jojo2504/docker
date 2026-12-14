@@ -1,0 +1,9 @@
+# captured_at_utc=2026-12-02T16:55:27Z
+delivery-api
+postgres
+d0af21dbef8ea298fa6e331208dd9097b515f6670dd8326e7634971e5bced9d9
+waiting for PostgreSQL readiness.
+1f0c04c67a9b27a37286b2e9e6dde1771e147ed4b27badd4683084b255c023dd
+waiting for API readiness (private peer check).
+PASS td03-run: postgres and delivery-api ready on td03-private (no host ports)
+td03-run exit_code=0

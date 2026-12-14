@@ -1,0 +1,55 @@
+# captured_at_utc=2026-12-02T16:30:34Z
+definition_commit=a82476b883a2fdf36e49d57d65b8ae00a69b9df7
+script_sha256=9162453d3d0d029b896913ce7b50df892cd4790117655df7557d48d46f7946db  scripts/td01-run.sh
+
+## TEST CARD T1 (negative): script refuses to overwrite an existing td01-web
+$ bash scripts/td01-run.sh
+ERROR: container td01-web already exists (course.lab=TD01); inspect it before removing
+exit_code=1
+
+## cleanup recreated container before fresh-shell replay
+$ docker rm -f td01-web
+td01-web
+exit_code=0
+
+## TEST CARD T2 (positive): fresh-shell replay with empty environment
+$ env -i HOME=/home/rapha PATH=/usr/local/bin:/usr/bin:/bin COURSE_HTTP_PORT=8081 bash scripts/td01-run.sh
+bea4790e587e8544e0879d85548abad6b46e56644d848709e5d2a691616f58f3
+exit_code=0
+
+## TEST CARD T3 (positive): HTTP 200 over loopback while running
+$ curl --silent --show-error --output /dev/null --write-out http_code=%{http_code}\n http://127.0.0.1:8081/
+http_code=200
+exit_code=0
+
+$ docker port td01-web
+8080/tcp -> 127.0.0.1:8081
+exit_code=0
+
+## TEST CARD T4 (negative): no wildcard host binding; host IP must be 127.0.0.1
+observed_host_ip=127.0.0.1
+exit_code=0
+
+## Step 5 clean host: remove only td01-web
+$ docker inspect --format lab={{index .Config.Labels "course.lab"}} td01-web
+lab=TD01
+exit_code=0
+
+$ docker stop td01-web
+td01-web
+exit_code=0
+
+$ docker rm td01-web
+td01-web
+exit_code=0
+
+## TEST CARD T5 (negative): HTTP fails after removal
+$ curl --silent --show-error --max-time 5 --output /dev/null --write-out http_code=%{http_code}\n http://127.0.0.1:8081/
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+http_code=000
+exit_code=7
+
+## LIVE CHECKPOINT
+bash -n exit_code=0
+td01-web absent: OK
+image present exit_code=0

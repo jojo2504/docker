@@ -1,0 +1,4 @@
+fixed_critical=0
+fixed_high=5
+policy=block on any fixed CRITICAL; fixed HIGH requires reviewer disposition in APPROVAL.md
+fixed_high_ids=CVE-2026-103111,CVE-2026-109518,CVE-2026-124851,CVE-2026-84782,CVE-2026-85091

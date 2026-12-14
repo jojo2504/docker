@@ -1,0 +1,9 @@
+# captured_at_utc=2026-12-02T16:56:36Z
+td03-tampered.dump: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+ERROR: checksum mismatch: refusing to restore
+restore(tampered) exit_code=2
+no restore target was created
+## secret value absent from evidence and Git
+PASS: password value not found in evidence/ or .git/
+leak-check exit_code=0

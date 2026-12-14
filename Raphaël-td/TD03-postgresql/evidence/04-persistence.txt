@@ -1,0 +1,32 @@
+# captured_at_utc=2026-12-02T16:55:43Z
+## insert synthetic SQL row: td03-sql-marker-20261202T165543Z
+1|td03-sql-marker-20261202T165543Z
+INSERT 0 1
+## create synthetic item via API
+{"created_at":"Wed, 02 Dec 2026 16:55:43 GMT","id":2,"name":"td03-api-marker"}
+## read back BEFORE
+1|td03-sql-marker-20261202T165543Z
+2|td03-api-marker
+{"created_at":"Wed, 02 Dec 2026 16:55:43 GMT","id":2,"name":"td03-api-marker"}
+
+container_ids_before: postgres=d0af21dbef8ea298fa6e331208dd9097b515f6670dd8326e7634971e5bced9d9 api=1f0c04c67a9b27a37286b2e9e6dde1771e147ed4b27badd4683084b255c023dd
+## remove only labelled TD3 service containers (volumes kept)
+delivery-api lab=TD03
+delivery-api
+postgres lab=TD03
+postgres
+kept volume: docker-delivery_course-secret
+kept volume: docker-delivery_pgdata
+## re-run saved definition
+c7f1c7c79d4d4a4644c8e3e7eb2530d4f8ae6b8e3e5acaa1264454400c5662c4
+waiting for PostgreSQL readiness
+faf92827b9087c618c8165dd9a00a26f79622fe0ade0205e28fadf76572a3bb3
+waiting for API readiness (private peer check).
+PASS td03-run: postgres and delivery-api ready on td03-private (no host ports)
+container_ids_after: postgres=c7f1c7c79d4d4a4644c8e3e7eb2530d4f8ae6b8e3e5acaa1264454400c5662c4 api=faf92827b9087c618c8165dd9a00a26f79622fe0ade0205e28fadf76572a3bb3
+## read back AFTER
+1|td03-sql-marker-20261202T165543Z
+2|td03-api-marker
+{"created_at":"Wed, 02 Dec 2026 16:55:43 GMT","id":2,"name":"td03-api-marker"}
+
+COMPARE rows before/after: IDENTICAL

@@ -1,0 +1,155 @@
+name: docker-delivery
+services:
+  delivery-api:
+    cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      APP_ENVIRONMENT: course-lab
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      POSTGRES_DB: delivery
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password.txt
+      POSTGRES_USER: delivery
+    expose:
+      - "8000"
+    group_add:
+      - "20001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)
+      timeout: 3s
+      interval: 10s
+      retries: 3
+      start_period: 10s
+    image: ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded
+    labels:
+      course.environment: course-lab
+      course.project: docker-delivery
+    mem_limit: "268435456"
+    networks:
+      data: null
+      edge: null
+    pids_limit: 100
+    restart: unless-stopped
+    stop_grace_period: 30s
+    volumes:
+      - type: volume
+        source: course-secret
+        target: /run/secrets
+        read_only: true
+  postgres:
+    cpus: 1
+    environment:
+      POSTGRES_DB: delivery
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password.txt
+      POSTGRES_USER: delivery
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - --host
+        - 127.0.0.1
+        - --username
+        - delivery
+        - --dbname
+        - delivery
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 10s
+    image: postgres:16-alpine@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551
+    labels:
+      course.environment: course-lab
+      course.project: docker-delivery
+    mem_limit: "536870912"
+    networks:
+      data: null
+    pids_limit: 200
+    restart: unless-stopped
+    stop_grace_period: 30s
+    volumes:
+      - type: volume
+        source: pgdata
+        target: /var/lib/postgresql/data
+      - type: volume
+        source: course-secret
+        target: /run/secrets
+        read_only: true
+      - type: bind
+        source: /mnt/c/esilv/A4/Docker Courses/Docker_DevOps_Foundations_ESILV_2026-2027_DVL_final/docker-delivery/db/init/001-schema.sql
+        target: /docker-entrypoint-initdb.d/001-schema.sql
+        read_only: true
+        bind:
+          create_host_path: true
+  proxy:
+    cpus: 0.25
+    depends_on:
+      delivery-api:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/nginx-health
+      timeout: 3s
+      interval: 10s
+      retries: 3
+      start_period: 5s
+    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+    labels:
+      course.environment: course-lab
+      course.project: docker-delivery
+    mem_limit: "67108864"
+    networks:
+      edge: null
+    pids_limit: 64
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8080
+        published: "8081"
+        protocol: tcp
+    restart: unless-stopped
+    stop_grace_period: 10s
+    volumes:
+      - type: bind
+        source: /mnt/c/esilv/A4/Docker Courses/Docker_DevOps_Foundations_ESILV_2026-2027_DVL_final/docker-delivery/nginx/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: true
+networks:
+  data:
+    name: docker-delivery_data
+    driver: bridge
+    internal: true
+    labels:
+      course.environment: course-lab
+      course.project: docker-delivery
+  edge:
+    name: docker-delivery_edge
+    driver: bridge
+    labels:
+      course.environment: course-lab
+      course.project: docker-delivery
+volumes:
+  course-secret:
+    name: docker-delivery_course-secret
+    external: true
+  pgdata:
+    name: docker-delivery_pgdata
+    external: true
+x-labels:
+  course.environment: course-lab
+  course.project: docker-delivery

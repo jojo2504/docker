@@ -1,0 +1,28 @@
+# captured_at_utc=2026-12-02T16:58:48Z
+$ curl /healthz
+{"application":"delivery-api","status":"ok"}
+ exit=0
+$ curl /readyz
+{"dependency":"postgres","status":"ready"}
+ exit=0
+$ curl /version
+{"application":"delivery-api","environment":"course-lab","git_sha":"ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c","version":"0.2.0"}
+ exit=0
+$ curl /api/items/2 (TD3 marker)
+{"created_at":"Wed, 02 Dec 2026 16:55:43 GMT","id":2,"name":"td03-api-marker"}
+
+1|td03-sql-marker-20261202T165543Z
+2|td03-api-marker
+api image: ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded
+$ bash scripts/smoke.sh
+PASS: liveness, readiness, and release-identity checks succeeded
+exit=0
+$ bash scripts/regression.sh
+ok   isolation: postgres/api unpublished, proxy bound to 127.0.0.1 only
+ok   created item id=3 name=regression-20261202T165904Z-4842
+ok   API recreated 511d2007b40e -> f2e899c7da8f with expected digest
+ok   item id=3 survived API recreation
+ok   TD3 marker item id=2 still present
+ok   release identity git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+PASS regression: item_id=3 image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+exit=0

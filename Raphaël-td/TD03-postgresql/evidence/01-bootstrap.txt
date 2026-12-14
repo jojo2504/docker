@@ -1,0 +1,58 @@
+# captured_at_utc=2026-12-02T16:52:29Z
+bash -n ok
+created volume docker-delivery_pgdata
+created volume docker-delivery_course-secret
+generated new password file (value not shown)
+Unable to find image 'postgres:16-alpine@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551' locally
+docker.io/library/postgres@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551: Pulling from library/postgres
+e2de96513ba9: Already exists
+1b7f9cd581ee: Pulling fs layer
+210b280f9556: Pulling fs layer
+81717818649a: Pulling fs layer
+3ae6141cfd99: Pulling fs layer
+25b77f59fd95: Pulling fs layer
+6c25da34e03f: Pulling fs layer
+a88782f92806: Pulling fs layer
+d8d21be4bf02: Pulling fs layer
+6117bd39f23f: Pulling fs layer
+509688edf37b: Pulling fs layer
+6c25da34e03f: Waiting
+a88782f92806: Waiting
+d8d21be4bf02: Waiting
+6117bd39f23f: Waiting
+509688edf37b: Waiting
+3ae6141cfd99: Waiting
+25b77f59fd95: Waiting
+1b7f9cd581ee: Verifying Checksum
+1b7f9cd581ee: Download complete
+1b7f9cd581ee: Pull complete
+210b280f9556: Verifying Checksum
+210b280f9556: Pull complete
+3ae6141cfd99: Download complete
+81717818649a: Verifying Checksum
+81717818649a: Download complete
+81717818649a: Pull complete
+3ae6141cfd99: Pull complete
+6c25da34e03f: Download complete
+a88782f92806: Download complete
+d8d21be4bf02: Download complete
+6117bd39f23f: Download complete
+509688edf37b: Verifying Checksum
+509688edf37b: Download complete
+25b77f59fd95: Verifying Checksum
+25b77f59fd95: Download complete
+25b77f59fd95: Pull complete
+6c25da34e03f: Pull complete
+a88782f92806: Pull complete
+d8d21be4bf02: Pull complete
+6117bd39f23f: Pull complete
+509688edf37b: Pull complete
+Digest: sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551
+Status: Downloaded newer image for postgres@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551
+volume file: /secret/postgres_password.txt owner=70:20001 mode=440 size>0
+readable as postgres uid 70: yes
+readable as api uid 10001 + group 20001: yes
+unreadable as uid 10001 without group 20001: confirmed
+PASS bootstrap: labelled volumes ready, secret value never displayed
+bootstrap exit_code=0
+.gitignore:13:secrets/	secrets/

@@ -1,0 +1,13 @@
+# captured_at_utc=2026-12-02T17:02:03Z
+ Container docker-delivery-postgres-1  Stopped
+{"application":"delivery-api","status":"ok"}
+ http=200
+{"dependency":"postgres","status":"not_ready"}
+ http=503
+ Container docker-delivery-postgres-1  Started
+ Container docker-delivery-delivery-api-1  Healthy
+{"application":"delivery-api","status":"ok"}
+ http=200
+{"dependency":"postgres","status":"ready"}
+ http=200
+PASS: liveness, readiness, and release-identity checks succeeded

@@ -1,0 +1,33 @@
+# captured_at_utc=2026-12-02T16:26:10Z
+$ docker ps --filter name=td01-web
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+exit_code=0
+
+$ docker ps -a --filter name=td01-web
+CONTAINER ID   IMAGE                                     COMMAND                  CREATED         STATUS    PORTS     NAMES
+e1161b17acbe   nginxinc/nginx-unprivileged:1.29-alpine   "/docker-entrypoint.…"   2 seconds ago   Created             td01-web
+exit_code=0
+
+$ docker inspect --format id={{.Id}} state={{.State.Status}} image={{.Config.Image}} td01-web
+id=e1161b17acbee49b1e863fa5c6ad065eaa7d03c515e6f7383cdb3820d75083cc state=created image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+exit_code=0
+
+$ docker inspect --format labels={{json .Config.Labels}} restart={{.HostConfig.RestartPolicy.Name}} bindings={{json .HostConfig.PortBindings}} td01-web
+labels={"course.environment":"course-lab","course.lab":"TD01","desktop.docker.io/wsl-distro":"Ubuntu","maintainer":"NGINX Docker Maintainers <docker-maint@nginx.com>","org.opencontainers.image.created":"2026-05-11T02:30:43.384Z","org.opencontainers.image.description":"Unprivileged NGINX Dockerfiles","org.opencontainers.image.licenses":"Apache-2.0","org.opencontainers.image.revision":"c4edb2fc1a693a7bdae4ab2bbc1c7fe63622290f","org.opencontainers.image.source":"https://github.com/nginx/docker-nginx-unprivileged","org.opencontainers.image.title":"docker-nginx-unprivileged","org.opencontainers.image.url":"https://github.com/nginx/docker-nginx-unprivileged","org.opencontainers.image.version":"1.29.8-alpine"} restart=no bindings={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8080"}]}
+exit_code=0
+
+$ docker top td01-web
+Error response from daemon: container e1161b17acbee49b1e863fa5c6ad065eaa7d03c515e6f7383cdb3820d75083cc is not running
+exit_code=1
+
+$ docker port td01-web
+exit_code=0
+
+$ docker logs --tail 30 td01-web
+exit_code=0
+
+$ curl --silent --show-error --output /dev/null --write-out http_code=%{http_code}\n http://127.0.0.1:8080/
+curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Couldn't connect to server
+http_code=000
+exit_code=7
+

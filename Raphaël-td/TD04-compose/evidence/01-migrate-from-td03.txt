@@ -1,0 +1,14 @@
+# captured_at_utc=2026-12-02T16:58:06Z
+DRIVER    VOLUME NAME
+local     docker-delivery_course-secret
+local     docker-delivery_pgdata
+/delivery-api {"course.environment":"course-lab","course.lab":"TD03","desktop.docker.io/wsl-distro":"Ubuntu","org.opencontainers.image.version":"0.2.0"}
+/postgres {"course.environment":"course-lab","course.lab":"TD03","desktop.docker.io/wsl-distro":"Ubuntu"}
+{"course.environment":"course-lab","course.lab":"TD03"}
+## remove old TD3 containers then network (volumes kept)
+delivery-api
+postgres
+td03-private
+kept: docker-delivery_course-secret
+kept: docker-delivery_pgdata
+config --quiet exit=0

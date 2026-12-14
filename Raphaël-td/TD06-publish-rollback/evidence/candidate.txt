@@ -1,0 +1,3 @@
+candidate=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17
+source=16c036e4e5e74451746d580b8dfd95bf485031d5
+run_id=46932599411

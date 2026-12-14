@@ -1,0 +1,85 @@
+# captured_at_utc=2026-12-02T16:25:46Z
+$ docker version
+Client:
+ Version:           28.5.1
+ API version:       1.51
+ Go version:        go1.24.8
+ Git commit:        e180ab8
+ Built:             Wed Oct  8 12:16:30 2025
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Desktop 4.49.0 (208700)
+ Engine:
+  Version:          28.5.1
+  API version:      1.51 (minimum version 1.24)
+  Go version:       go1.24.8
+  Git commit:       f8215cc
+  Built:            Wed Oct  8 12:17:24 2025
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          1.7.27
+  GitCommit:        05044ec0a9a75232cad458027ca83437aae3f4da
+ runc:
+  Version:          1.2.5
+  GitCommit:        v1.2.5-0-g59923ef
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+
+$ docker info --format 'server={{.Name}} os={{.OSType}}'
+server=docker-desktop os=linux
+
+image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+platform=linux/amd64
+
+$ docker pull --platform "$COURSE_IMAGE_PLATFORM" "$NGINX_IMAGE"
+docker.io/nginxinc/nginx-unprivileged@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705: Pulling from nginxinc/nginx-unprivileged
+6a0ac1617861: Pulling fs layer
+a59fda7b685c: Pulling fs layer
+21179318df10: Pulling fs layer
+d27683448c0c: Pulling fs layer
+d9bbd50eb93d: Pulling fs layer
+a6149ef9330e: Pulling fs layer
+7afb425babf4: Pulling fs layer
+7d12c1855577: Pulling fs layer
+80e1316c58de: Pulling fs layer
+d27683448c0c: Waiting
+d9bbd50eb93d: Waiting
+a6149ef9330e: Waiting
+7afb425babf4: Waiting
+7d12c1855577: Waiting
+80e1316c58de: Waiting
+21179318df10: Verifying Checksum
+21179318df10: Download complete
+d27683448c0c: Verifying Checksum
+d27683448c0c: Download complete
+6a0ac1617861: Download complete
+d9bbd50eb93d: Verifying Checksum
+d9bbd50eb93d: Download complete
+6a0ac1617861: Pull complete
+a6149ef9330e: Verifying Checksum
+a59fda7b685c: Verifying Checksum
+a59fda7b685c: Download complete
+7afb425babf4: Verifying Checksum
+7afb425babf4: Download complete
+a59fda7b685c: Pull complete
+7d12c1855577: Verifying Checksum
+7d12c1855577: Download complete
+21179318df10: Pull complete
+d27683448c0c: Pull complete
+d9bbd50eb93d: Pull complete
+a6149ef9330e: Pull complete
+7afb425babf4: Pull complete
+7d12c1855577: Pull complete
+80e1316c58de: Verifying Checksum
+80e1316c58de: Download complete
+80e1316c58de: Pull complete
+Digest: sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+Status: Downloaded newer image for nginxinc/nginx-unprivileged@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+docker.io/nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+exit_code=0
+
+$ docker image inspect --format image_id={{.Id}} "$NGINX_IMAGE"
+image_id=sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201
