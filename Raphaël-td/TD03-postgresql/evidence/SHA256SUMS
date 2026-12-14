@@ -1,0 +1,9 @@
+a0087465a1761b89e1d11c3d8f9b6cb8c6b274f5b7d27770c7b1d88aaaff9267  ./01-bootstrap.txt
+e10d2f38be8b697f9ad54af5bd4d29bfb60c4774e06ca59ed35a2570a53af093  ./02a-run-peer-check-hidden-error.txt
+937ffc5ea0cdf3e7f77e23430af542a89d2b4cc4f00ddc3616943b36dbd36873  ./02b-run.txt
+b9c15002d42157304bf1aab19b42508e5ba04d046976a54f55d9a999383ec291  ./03-private-reachability.txt
+4f27710c6590d1ea96db34c1b5a583b50b8df19cc9358ebe33abe36de81ccf0a  ./04-persistence.txt
+083a3bff02b41e1d37df4f313df9ada36caaf4bde46ddb963f43de9992c03f28  ./05-backup-restore.txt
+01bfeebeb66a54201e0d1682e12b50ebf36cab12aa6ade6cba8415a55b8b69ee  ./06-negative-and-leak-check.txt
+ecbf5640cf38901455137da35d30f8e3f04eba7ff16030de3e82ea37c250e23c  ./OBSERVATIONS.md
+d122a9f36febda0534c93b1ca95f2902297e21e9095813367511354bcd3bdd19  ./markers.env

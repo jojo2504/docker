@@ -1,0 +1,1 @@
+active_image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17

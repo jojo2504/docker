@@ -1,0 +1,193 @@
+name: Container delivery
+
+on:
+  pull_request:
+  push:
+    branches:
+      - coursework
+    # Evidence-only candidate/verification commits must not publish a new image.
+    paths:
+      - .github/workflows/container-delivery.yml
+      - .dockerignore
+      - Dockerfile
+      - app/**
+      - compose.yaml
+      - gunicorn.conf.py
+      - nginx/**
+      - requirements*.txt
+      - scripts/**
+      - tests/**
+      - wsgi.py
+  workflow_dispatch:
+
+# Default: read-only. Only the publish job gets packages:write.
+permissions:
+  contents: read
+
+concurrency:
+  group: container-delivery-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_IMAGE: python:3.12-slim@sha256:44ff437bba879d4941b710a369a8f19266aea34b29002807f0c487fabc9eec9b
+  APP_VERSION: 0.3.0
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Test the supplied application contract
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --require-hashes --requirement requirements-dev.txt
+          python -m compileall -q app tests
+          python -m pytest -q
+      - name: Shell syntax
+        run: bash -n scripts/*.sh
+      - name: Static safety gate on delivery definitions
+        run: |
+          set -Eeuo pipefail
+          docker compose --env-file .env.example -p docker-delivery config --quiet
+          docker compose --env-file .env.example -p docker-delivery config --format json > /tmp/compose.json
+          python3 scripts/validate_definitions.py /tmp/compose.json Dockerfile .github/workflows/container-delivery.yml
+      - name: Gate must reject a deliberately violated definition
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json
+          m = json.load(open('/tmp/compose.json'))
+          m['services']['postgres']['ports'] = [{'target': 5432, 'published': '5432', 'host_ip': '0.0.0.0', 'protocol': 'tcp'}]
+          m['services']['delivery-api']['privileged'] = True
+          json.dump(m, open('/tmp/compose-violated.json', 'w'))
+          PY
+          if python3 scripts/validate_definitions.py /tmp/compose-violated.json Dockerfile .github/workflows/container-delivery.yml; then
+            echo "Gate accepted a public database and privileged API"; exit 1
+          fi
+          echo "Gate rejected the violated definition as required"
+
+  publish:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name (lower-case owner/repo)
+        id: ref
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/delivery-api" >> "$GITHUB_OUTPUT"
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push one candidate tagged with the full Git SHA
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.ref.outputs.image }}:${{ github.sha }}
+          build-args: |
+            PYTHON_IMAGE=${{ env.PYTHON_IMAGE }}
+            GIT_SHA=${{ github.sha }}
+            APP_VERSION=${{ env.APP_VERSION }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+
+  supply-chain:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      CANDIDATE: ${{ needs.publish.outputs.image }}@${{ needs.publish.outputs.digest }}
+      TRIVY_USERNAME: ${{ github.actor }}
+      TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Record exact candidate
+        run: |
+          set -Eeuo pipefail
+          case "$CANDIDATE" in ghcr.io/*@sha256:*) ;; *) echo "not a digest: $CANDIDATE"; exit 1;; esac
+          mkdir -p release
+          {
+            printf 'image=%s\n' "$CANDIDATE"
+            printf 'git_sha=%s\n' "$GITHUB_SHA"
+            printf 'app_version=%s\n' "$APP_VERSION"
+            printf 'run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'run_url=%s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf 'created_at_utc=%s\n' "$(date -u +%FT%TZ)"
+          } > release/release.env
+          cat release/release.env
+      - name: SBOM for the exact digest (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.73.0
+          image-ref: ${{ env.CANDIDATE }}
+          format: cyclonedx
+          output: release/sbom.cdx.json
+      - name: Vulnerability report (fixed HIGH/CRITICAL candidates)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.73.0
+          image-ref: ${{ env.CANDIDATE }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: json
+          output: release/vulnerabilities.json
+          exit-code: "0"
+      - name: Release gate policy
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json
+          v = json.load(open('release/vulnerabilities.json'))
+          rows = [x for r in v.get('Results', []) for x in (r.get('Vulnerabilities') or [])]
+          crit = [x['VulnerabilityID'] for x in rows if x['Severity'] == 'CRITICAL']
+          high = sorted({x['VulnerabilityID'] for x in rows if x['Severity'] == 'HIGH'})
+          with open('release/scan-policy.txt', 'w') as f:
+              f.write(f"fixed_critical={len(crit)}\nfixed_high={len(high)}\n")
+              f.write("policy=block on any fixed CRITICAL; fixed HIGH requires reviewer disposition in APPROVAL.md\n")
+              f.write("fixed_high_ids=" + ",".join(high) + "\n")
+          print(open('release/scan-policy.txt').read())
+          if crit:
+              raise SystemExit(f"BLOCK: fixed CRITICAL vulnerabilities present: {crit}")
+          PY
+      - name: Checksums
+        run: |
+          set -Eeuo pipefail
+          cd release
+          python3 -m json.tool sbom.cdx.json > /dev/null
+          python3 -m json.tool vulnerabilities.json > /dev/null
+          sha256sum release.env sbom.cdx.json vulnerabilities.json scan-policy.txt > artifact-checksums.sha256
+          cat artifact-checksums.sha256
+      - name: Upload release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          retention-days: 30

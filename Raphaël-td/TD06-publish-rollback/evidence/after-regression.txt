@@ -1,0 +1,7 @@
+ok   isolation: postgres/api unpublished, proxy bound to 127.0.0.1 only
+ok   created item id=10 name=regression-20261202T171921Z-18364
+ok   API recreated 01562f6a6613 -> c6995097362e with expected digest
+ok   item id=10 survived API recreation
+ok   TD3 marker item id=2 still present
+ok   release identity git_sha=16c036e4e5e74451746d580b8dfd95bf485031d5
+PASS regression: item_id=10 image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17 git_sha=16c036e4e5e74451746d580b8dfd95bf485031d5

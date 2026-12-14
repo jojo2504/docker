@@ -1,0 +1,15 @@
+# captured_at_utc=2026-12-02T16:26:07Z
+$ bash -n scripts/td01-run.sh
+exit_code=0
+
+$ bash scripts/td01-run.sh
+e1161b17acbee49b1e863fa5c6ad065eaa7d03c515e6f7383cdb3820d75083cc
+docker: Error response from daemon: ports are not available: exposing port TCP 127.0.0.1:8080 -> 127.0.0.1:0: listen tcp4 127.0.0.1:8080: bind: An attempt was made to access a socket in a way forbidden by its access permissions.
+
+Run 'docker run --help' for more information
+exit_code=125
+
+$ curl --silent --show-error --include --max-time 5 http://127.0.0.1:8080/
+curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Couldn't connect to server
+exit_code=7
+

@@ -1,0 +1,1 @@
+PASS definition validation: compose, Dockerfile and workflow meet the safety contract

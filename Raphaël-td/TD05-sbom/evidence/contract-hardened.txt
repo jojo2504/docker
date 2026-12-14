@@ -1,0 +1,48 @@
+ok   postgres has no host port binding
+ok   delivery-api has no host port binding
+ok   proxy publishes only on 127.0.0.1
+ok   postgres only on the internal data network
+ok   data network is internal
+ok   api: POSTGRES_PASSWORD_FILE set
+ok   api: no POSTGRES_PASSWORD value in env
+ok   api: secret mount is read-only
+ok   pg: POSTGRES_PASSWORD_FILE set
+ok   pg: no POSTGRES_PASSWORD value in env
+ok   pg: secret mount is read-only
+ok   api can read the secret file
+ok   postgres data on named volume docker-delivery_pgdata
+ok   api: memory limit set
+ok   api: cpu limit set
+ok   api: pids limit set
+ok   api: not privileged
+ok   api: no host pid/net/ipc namespace
+ok   api: no docker.sock mount
+ok   api: read-only root filesystem
+ok   api: cap_drop ALL
+ok   api: no added capabilities
+ok   api: no-new-privileges
+ok   proxy: memory limit set
+ok   proxy: cpu limit set
+ok   proxy: pids limit set
+ok   proxy: not privileged
+ok   proxy: no host pid/net/ipc namespace
+ok   proxy: no docker.sock mount
+ok   proxy: read-only root filesystem
+ok   proxy: cap_drop ALL
+ok   proxy: no added capabilities
+ok   proxy: no-new-privileges
+ok   pg: memory limit set
+ok   pg: cpu limit set
+ok   pg: pids limit set
+ok   pg: not privileged
+ok   pg: no host pid/net/ipc namespace
+ok   pg: no docker.sock mount
+ok   pg: read-only root filesystem
+ok   pg: cap_drop ALL
+ok   pg: no added capabilities
+ok   pg: no-new-privileges
+ok   api process UID is 10001
+ok   proxy process UID is non-zero
+ok   postgres process UID is 70
+ok   api PID 1 NoNewPrivs=1 CapEff=0
+PASS runtime contract: all checks passed

@@ -1,0 +1,15 @@
+# captured_at_utc=2026-12-02T16:48:03Z
+definition_commit=e478de8b5fd022bdb70d8691293de22466b4de30
+9162453d3d0d029b896913ce7b50df892cd4790117655df7557d48d46f7946db  scripts/td01-run.sh
+f12278ad03b5f20d0e667baadbc2245100f7a3c36fdf0be2269f0207c9dab437
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint td01-web (0fe5db65349bc9eba7fbce1494005ce8c8e7ca3170c948b5381d74a72059c564): Bind for 127.0.0.1:8081 failed: port is already allocated
+
+Run 'docker run --help' for more information
+replay exit_code=125
+http_code=404
+image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 bindings={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8081"}]} lab=TD01
+td01-web
+td01-web absent: OK
+grep: /mnt/c/esilv/A4/Docker Courses/Docker_DevOps_Foundations_ESILV_2026-2027_DVL_final/docker-delivery/evidence/TD01/06-replay-from-repository-commit.txt: input file is also the output
+PASS submission scan: 11 file(s), no high-confidence credential or prohibited path
+scan exit_code=0

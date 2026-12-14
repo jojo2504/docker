@@ -1,0 +1,5 @@
+REJECT compose: delivery-api is privileged
+REJECT compose: postgres publishes host ports [{'target': 5432, 'published': '5432', 'host_ip': '0.0.0.0', 'protocol': 'tcp'}]
+REJECT compose: proxy root filesystem not read-only
+FAIL definition validation: 3 violation(s)
+exit_code=1

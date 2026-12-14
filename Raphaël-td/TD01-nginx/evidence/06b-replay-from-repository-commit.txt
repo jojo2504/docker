@@ -1,0 +1,21 @@
+# captured_at_utc=2026-12-02T16:48:13Z
+td02-api 127.0.0.1:8081->8000/tcp lab=TD02
+supabase_studio_StudyApp 0.0.0.0:54323->3000/tcp, [::]:54323->3000/tcp lab=
+supabase_pg_meta_StudyApp 8080/tcp lab=
+supabase_storage_StudyApp  lab=
+supabase_rest_StudyApp 3000/tcp lab=
+supabase_realtime_StudyApp  lab=
+supabase_inbucket_StudyApp 0.0.0.0:54324->8025/tcp, [::]:54324->8025/tcp lab=
+supabase_auth_StudyApp 9999/tcp lab=
+supabase_kong_StudyApp 0.0.0.0:54321->8000/tcp, [::]:54321->8000/tcp lab=
+supabase_vector_StudyApp  lab=
+supabase_analytics_StudyApp  lab=
+yapp-redis-1 0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp lab=
+td02-api
+definition_commit=e478de8b5fd022bdb70d8691293de22466b4de30
+3a9858dd9c605418eaa80275b4dc3b137e18c5a4b3eb99dd896c94f168a6e37b
+replay exit_code=0
+http_code=200
+image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 bindings={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8081"}]} lab=TD01
+td01-web
+td01-web absent: OK

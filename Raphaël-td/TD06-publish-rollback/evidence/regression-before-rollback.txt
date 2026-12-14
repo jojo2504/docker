@@ -1,0 +1,7 @@
+ok   isolation: postgres/api unpublished, proxy bound to 127.0.0.1 only
+ok   created item id=11 name=regression-20261202T171930Z-5245
+ok   API recreated c6995097362e -> e192d543fb34 with expected digest
+ok   item id=11 survived API recreation
+ok   TD3 marker item id=2 still present
+FAIL regression: git_sha expected ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c observed 16c036e4e5e74451746d580b8dfd95bf485031d5
+exit_code=1

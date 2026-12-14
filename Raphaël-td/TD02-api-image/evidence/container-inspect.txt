@@ -1,0 +1,21 @@
+# captured_at_utc=2026-12-02T16:49:53Z
+user=10001:10001 health=healthy bindings={"8000/tcp":[{"HostIp":"127.0.0.1","HostPort":"8081"}]} image=delivery-api:ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+uid=10001(app) gid=10001(app) groups=10001(app)
+8000/tcp -> 127.0.0.1:8081
+dns_error gaierror [Errno -2] Name or service not known
+dns_seconds 14.93
+--- logs (bounded)
+[2026-12-02 16:49:14 +0000] [1] [INFO] Starting gunicorn 23.0.0
+[2026-12-02 16:49:14 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)
+[2026-12-02 16:49:14 +0000] [1] [INFO] Using worker: sync
+{"timestamp":"2026-12-02T16:49:14.299228+00:00","level":"INFO","service":"delivery-api","logger":"gunicorn.lifecycle","event":"gunicorn_ready","pid":1}
+[2026-12-02 16:49:14 +0000] [7] [INFO] Booting worker with pid: 7
+[2026-12-02 16:49:14 +0000] [8] [INFO] Booting worker with pid: 8
+{"timestamp":"2026-12-02T16:49:18.914790+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"7b4e2330-9f6b-4276-a2e6-875f5ccb73a6","method":"GET","path":"/healthz","status":200,"duration_ms":0.12}
+{"timestamp":"2026-12-02T16:49:18.966654+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"b135b678-c1ac-486e-b533-e868e5af19f1","method":"GET","path":"/version","status":200,"duration_ms":0.1}
+{"timestamp":"2026-12-02T16:49:19.138656+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"71333d8f-2344-4d89-9566-1cb3457f887e","method":"GET","path":"/healthz","status":200,"duration_ms":0.07}
+{"timestamp":"2026-12-02T16:49:33.004539+00:00","level":"WARNING","service":"delivery-api","logger":"app","message":"readiness_failed","event":"readiness_failed","dependency":"postgres"}
+{"timestamp":"2026-12-02T16:49:33.005216+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"db53443c-278f-4e2c-91fa-3182694ddd50","method":"GET","path":"/readyz","status":503,"duration_ms":13972.12}
+{"timestamp":"2026-12-02T16:49:34.388547+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"9abcd663-c62b-40e6-b9e3-da8555cceca2","method":"GET","path":"/healthz","status":200,"duration_ms":0.07}
+{"timestamp":"2026-12-02T16:49:49.625456+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"8464fca0-85ad-429d-b8f4-db98d9d93106","method":"GET","path":"/healthz","status":200,"duration_ms":0.12}
+{"timestamp":"2026-12-02T16:50:04.854538+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"ab9e2b44-1409-4688-a5be-1c2c1801b82d","method":"GET","path":"/healthz","status":200,"duration_ms":0.07}

@@ -1,0 +1,19 @@
+# captured_at_utc=2026-12-02T16:55:32Z
+$ docker network inspect td03-private (labels, members)
+labels={"course.environment":"course-lab","course.lab":"TD03"} driver=bridge members=delivery-api postgres 
+postgres: image=postgres:16-alpine@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551 PortBindings={} published={"5432/tcp":null} networks=td03-private  mem=536870912 nanocpus=1000000000 pids=200 groups=null
+delivery-api: image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded PortBindings={} published={"8000/tcp":null} networks=td03-private  mem=268435456 nanocpus=500000000 pids=100 groups=["20001"]
+$ peer DNS + readyz
+{"dependency":"postgres","status":"ready"}
+ http=200
+Name:	postgres
+Address: 172.20.0.2
+
+api resolves postgres -> 172.20.0.2
+$ host cannot reach either service (no published port)
+docker port postgres exit=0 (empty = none)
+docker port delivery-api exit=0 (empty = none)
+$ password not in env or args (names only)
+POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password.txt
+uid=10001(app) gid=10001(app) groups=10001(app),20001(secret-readers)
+secret_readable=yes

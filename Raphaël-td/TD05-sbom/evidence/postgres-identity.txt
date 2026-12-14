@@ -1,0 +1,6 @@
+uid=70(postgres) gid=70(postgres) groups=70(postgres)
+CapEff:	0000000000000000
+NoNewPrivs:	1
+data_writable=yes
+touch: /etc/x: Read-only file system
+etc_write_exit=1

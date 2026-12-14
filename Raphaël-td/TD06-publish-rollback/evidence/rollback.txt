@@ -1,0 +1,12 @@
+2026-12-02T17:19:38Z ROLLBACK start from=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17 to=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded
+PASS: liveness, readiness, and release-identity checks succeeded
+ok   isolation: postgres/api unpublished, proxy bound to 127.0.0.1 only
+ok   created item id=12 name=regression-20261202T171945Z-25191
+ok   API recreated 79744b883ce1 -> 5f45fdf7b5ad with expected digest
+ok   item id=12 survived API recreation
+ok   TD3 marker item id=2 still present
+ok   release identity git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+PASS regression: item_id=12 image=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+PASS runtime contract: all checks passed
+2026-12-02T17:19:54Z ROLLBACK success current=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded previous=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17 git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+PASS rollback: current=ghcr.io/torrk963/docker-delivery/delivery-api@sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded git_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c (was ghcr.io/torrk963/docker-delivery/delivery-api@sha256:3c5f4e37549bfe6cb4500fa68877661c93b5f14aee53dcbfb69db6cf240f5e17)

@@ -1,0 +1,4 @@
+captured_at_utc=2026-12-02T16:49:00Z
+release_sha=ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c
+source_url=https://github.com/Torrk963/docker-delivery
+docker_server=28.5.1

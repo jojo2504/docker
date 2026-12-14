@@ -1,0 +1,52 @@
+# Minimal non-negotiable exclusions supplied for safety.
+.git
+.env
+.env.*
+secrets
+.docker-auth
+.gh-auth
+
+# Context policy (TD2). The runtime image needs only requirements.txt, app/,
+# wsgi.py and gunicorn.conf.py; everything else stays out of the context.
+# VCS / CI metadata
+.gitignore
+.gitattributes
+.github
+# Evidence, submission packs, release and deployment state
+evidence
+submissions
+extensions
+final-docker-delivery-pack
+PREPARATION.txt
+.idea
+release.env
+deploy
+# Local environments, caches, logs
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.log
+.course
+.course-operations.log
+# Data, backups, archives
+backups
+*.dump
+*.tar
+*.tar.gz
+# Not needed at runtime
+tests
+scripts
+db
+nginx
+compose.yaml
+Dockerfile
+.dockerignore
+requirements-dev.in
+requirements-dev.txt
+requirements.in
+versions.env
+*.md

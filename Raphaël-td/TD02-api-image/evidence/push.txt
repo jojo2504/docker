@@ -1,0 +1,24 @@
+The push refers to repository [ghcr.io/torrk963/docker-delivery/delivery-api]
+3aedb426fff6: Preparing
+ef1a28c2f7c0: Preparing
+3f0641add86f: Preparing
+551368849c8b: Preparing
+3dbae93d0833: Preparing
+c321a426ca69: Preparing
+b54011271bdb: Preparing
+7ca599ccfc97: Preparing
+a6dc765193a5: Preparing
+c321a426ca69: Waiting
+b54011271bdb: Waiting
+7ca599ccfc97: Waiting
+a6dc765193a5: Waiting
+551368849c8b: Pushed
+3dbae93d0833: Pushed
+3aedb426fff6: Pushed
+ef1a28c2f7c0: Pushed
+3f0641add86f: Pushed
+c321a426ca69: Pushed
+7ca599ccfc97: Pushed
+b54011271bdb: Pushed
+a6dc765193a5: Pushed
+ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c: digest: sha256:6bb503beb2e6b8b2b4a29ad889b2997ad42db61f7ff6c7d317daa368668a2ded size: 2201

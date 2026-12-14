@@ -1,0 +1,7 @@
+id=sha256:f33058b3b829923198431d3037fdde902e3d6823185dd44a211c590189bde484
+user=10001:10001
+labels={"org.opencontainers.image.description":"ESILV Docker DevOps course delivery API (Flask/Gunicorn)","org.opencontainers.image.revision":"ef6507b9b1c228cc5a4234d3eaf7d3cb9455265c","org.opencontainers.image.source":"https://github.com/Torrk963/docker-delivery","org.opencontainers.image.title":"delivery-api","org.opencontainers.image.version":"0.2.0"}
+healthcheck={"Interval":15000000000,"Retries":3,"StartPeriod":10000000000,"Test":["CMD","python","-c","import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"],"Timeout":3000000000}
+cmd=["gunicorn","--config","gunicorn.conf.py","wsgi:application"]
+exposed={"8000/tcp":{}}
+stopsignal=SIGTERM

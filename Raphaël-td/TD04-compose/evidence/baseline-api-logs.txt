@@ -1,0 +1,11 @@
+delivery-api-1  | [2026-12-02 16:59:13 +0000] [1] [INFO] Starting gunicorn 23.0.0
+delivery-api-1  | [2026-12-02 16:59:13 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)
+delivery-api-1  | [2026-12-02 16:59:13 +0000] [1] [INFO] Using worker: sync
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:13.263959+00:00","level":"INFO","service":"delivery-api","logger":"gunicorn.lifecycle","event":"gunicorn_ready","pid":1}
+delivery-api-1  | [2026-12-02 16:59:13 +0000] [7] [INFO] Booting worker with pid: 7
+delivery-api-1  | [2026-12-02 16:59:13 +0000] [8] [INFO] Booting worker with pid: 8
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:17.946752+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"621daddf-a846-4267-b9c9-f1354ec02693","method":"GET","path":"/healthz","status":200,"duration_ms":0.23}
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:21.194919+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"71c66428aa7b51ee872f5f4e0ec9b305","method":"GET","path":"/readyz","status":200,"duration_ms":8.1}
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:21.206957+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"c6df60f96d02ac8b0a9a0a1406c0a604","method":"GET","path":"/api/items/3","status":200,"duration_ms":6.3}
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:21.250343+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"36eb89a0e844c1eb32c8200a762599b1","method":"GET","path":"/api/items/2","status":200,"duration_ms":6.43}
+delivery-api-1  | {"timestamp":"2026-12-02T16:59:21.274942+00:00","level":"INFO","service":"delivery-api","logger":"app","message":"request_complete","event":"request_complete","request_id":"dc5f62ef8cbce5969debb4c6a66a2dba","method":"GET","path":"/version","status":200,"duration_ms":0.13}
