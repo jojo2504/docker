@@ -1,0 +1,35 @@
+# 2026-12-02T17:07:46Z private reachability
+Unable to find image 'curlimages/curl:8.15.0@sha256:5c90bb3277539ba8a9b4a81b683a7685bd5d27cd1d48aa934fc84a202a3b99f6' locally
+docker.io/curlimages/curl@sha256:5c90bb3277539ba8a9b4a81b683a7685bd5d27cd1d48aa934fc84a202a3b99f6: Pulling from curlimages/curl
+9824c27679d3: Already exists
+cb1ae706b42e: Pulling fs layer
+bd9ddc54bea9: Pulling fs layer
+bd9ddc54bea9: Verifying Checksum
+bd9ddc54bea9: Download complete
+cb1ae706b42e: Verifying Checksum
+cb1ae706b42e: Download complete
+cb1ae706b42e: Pull complete
+bd9ddc54bea9: Pull complete
+Digest: sha256:5c90bb3277539ba8a9b4a81b683a7685bd5d27cd1d48aa934fc84a202a3b99f6
+Status: Downloaded newer image for curlimages/curl@sha256:5c90bb3277539ba8a9b4a81b683a7685bd5d27cd1d48aa934fc84a202a3b99f6
+{"dependency":"postgres","status":"ready"}
+
+http=200
+{"application":"delivery-api","environment":"course-lab","git_sha":"41eb910ec55c20f76387060a22d84597e08be34d","version":"0.2.0"}
+
+http=200
+Name:	postgres
+Address: 172.19.0.2
+
+--- port bindings (expect null / {})
+postgres PortBindings={} Ports={"5432/tcp":null}
+delivery-api PortBindings={} Ports={"8000/tcp":null}
+--- network members
+postgres 172.19.0.2/16
+delivery-api 172.19.0.3/16
+
+--- limits
+/postgres mem=536870912 nanocpus=1000000000 pids=200 image=postgres:16-alpine@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551
+/delivery-api mem=268435456 nanocpus=500000000 pids=100 image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8
+--- host curl to 8080 (nothing should listen)
+curl exit=7

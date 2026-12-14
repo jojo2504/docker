@@ -1,0 +1,3 @@
+candidate=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+source=adac0e343f2fee69782496774d6ad69177e9463a
+run_id=46933444979

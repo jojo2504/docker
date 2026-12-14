@@ -1,0 +1,55 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.22kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#2 DONE 0.3s
+
+#3 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:44ff437bba879d4941b710a369a8f19266aea34b29002807f0c487fabc9eec9b
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 1.02kB done
+#5 DONE 0.0s
+
+#6 [builder 1/4] FROM docker.io/library/python:3.12-slim@sha256:44ff437bba879d4941b710a369a8f19266aea34b29002807f0c487fabc9eec9b
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 267B done
+#7 DONE 0.0s
+
+#8 [builder 4/4] RUN python -m venv /opt/venv     && /opt/venv/bin/pip install --no-cache-dir --require-hashes        --only-binary=:all: --requirement requirements.txt
+#8 CACHED
+
+#9 [builder 2/4] WORKDIR /build
+#9 CACHED
+
+#10 [builder 3/4] COPY requirements.txt ./
+#10 CACHED
+
+#11 [runtime 2/6] RUN groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid 10001 --no-create-home        --home-dir /nonexistent --shell /usr/sbin/nologin app
+#11 CACHED
+
+#12 [runtime 3/6] WORKDIR /app
+#12 CACHED
+
+#13 [runtime 5/6] COPY gunicorn.conf.py wsgi.py ./
+#13 CACHED
+
+#14 [runtime 4/6] COPY --from=builder /opt/venv /opt/venv
+#14 CACHED
+
+#15 [runtime 6/6] COPY app/ ./app/
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 writing image sha256:9ab0d7239a135f7c30d92b06af42e703b2c5c7fe0f50644b49c946ad2d3a79f4 done
+#16 naming to docker.io/library/delivery-api:32312ff4a8c402928ce3b7b01d8cdf5dbd5c00d8 done
+#16 DONE 0.0s

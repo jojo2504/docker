@@ -1,0 +1,177 @@
+name: docker-delivery
+
+# Three-service delivery stack: proxy -> delivery-api -> postgres.
+# Only the proxy publishes a port, and only on host loopback.
+# Run with the release digest exported from release.env:
+#   set -a; . ./release.env; set +a
+#   docker compose -p docker-delivery up --detach --no-build --wait
+
+x-course-labels: &course-labels
+  course.lab: TD05
+  course.environment: course-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:1a66d744c1b459e13b05a8fca341da84cb63383e99ce262210efee5a319d4551
+    labels: *course-labels
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-delivery}
+      POSTGRES_USER: ${POSTGRES_USER:-delivery}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password.txt
+    volumes:
+      # Persistent data (created in TD03, reused here; never removed by Compose).
+      - type: volume
+        source: pgdata
+        target: /var/lib/postgresql/data
+      # Password file, Docker-owned volume, read-only (70:20001 0440).
+      - type: volume
+        source: course-secret
+        target: /run/secrets
+        read_only: true
+      # Course-owned schema input. Only runs on an empty data volume.
+      - ./db/init/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    networks:
+      - data
+    # TD05 hardening. Runs directly as the postgres UID (no root entrypoint,
+    # no su-exec), so every capability can be dropped. Documented runtime
+    # exception: the data volume, the socket dir and /tmp stay writable.
+    # (A brand-new data volume must be owned by 70:70 before first start.)
+    user: "70:70"
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70,mode=0775,size=1m
+      - /tmp:uid=70,gid=70,mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    healthcheck:
+      # TCP check: the init-time temporary server is socket-only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-delivery}", "-d", "${POSTGRES_DB:-delivery}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+          pids: 200
+
+  delivery-api:
+    image: "${DELIVERY_API_IMAGE:?Set DELIVERY_API_IMAGE (load release.env)}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0-dev}
+        GIT_SHA: ${GIT_SHA:-local}
+    labels: *course-labels
+    environment:
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-course-lab}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-delivery}
+      POSTGRES_USER: ${POSTGRES_USER:-delivery}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password.txt
+    # Supplementary group that may read the password file.
+    group_add:
+      - "20001"
+    volumes:
+      - type: volume
+        source: course-secret
+        target: /run/secrets
+        read_only: true
+    # Internal-only port contract: reachable as delivery-api:8000 on the
+    # networks below, never published on the host.
+    expose:
+      - "8000"
+    networks:
+      - edge
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Compose health = readiness (API + database), so the proxy only starts
+      # once requests can succeed. The image's own HEALTHCHECK stays liveness.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    # TD05 hardening: image user 10001:10001, immutable root, no capabilities,
+    # no privilege gain. Gunicorn's worker heartbeat files go to /tmp (tmpfs).
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+          pids: 100
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+    labels: *course-labels
+    ports:
+      - "127.0.0.1:${COURSE_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - edge
+    # TD05 hardening: image user 101 (nginx), immutable root, no capabilities
+    # (port 8080 > 1024 needs none), pid and temp files on tmpfs /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      delivery-api:
+        condition: service_healthy
+    healthcheck:
+      # Proxy's own liveness (local endpoint, not proxied).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+          pids: 100
+
+networks:
+  # Proxy <-> API.
+  edge:
+    labels: *course-labels
+  # API <-> database. internal: no route to the outside world.
+  data:
+    internal: true
+    labels: *course-labels
+
+volumes:
+  pgdata:
+    external: true
+    name: docker-delivery_pgdata
+  course-secret:
+    external: true
+    name: docker-delivery_course-secret

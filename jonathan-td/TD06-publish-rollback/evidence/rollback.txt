@@ -1,0 +1,25 @@
+[2026-12-02T17:33:12Z] pending: rollback ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391 -> ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8
+ Container docker-delivery-delivery-api-1 Recreate 
+ Container docker-delivery-delivery-api-1 Recreated 
+ Container docker-delivery-delivery-api-1 Starting 
+ Container docker-delivery-delivery-api-1 Started 
+ Container docker-delivery-delivery-api-1 Waiting 
+ Container docker-delivery-delivery-api-1 Healthy 
+PASS: liveness, readiness, and release-identity checks succeeded
+ok   proxy checked
+ok   delivery-api checked
+ok   postgres checked
+ok   API runs a registry digest
+ok   API process UID 10001
+ok   API can read the password file
+ok   postgres steady-state user 70
+ok   network segmentation checked
+PASS: runtime contract (isolation, secrets, limits, least privilege)
+ok   running image is ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8
+ok   /version git_sha 41eb910ec55c20f76387060a22d84597e08be34d
+ok   healthz ok, readyz ready
+ok   only proxy published, on 127.0.0.1
+ok   TD03 markers present (2 rows)
+ok   item 11 survived API replacement (4f7e3c667fbb -> c91b5069e08f)
+PASS: identity, behaviour, isolation, TD03 data and persistence regression succeeded
+[2026-12-02T17:33:30Z] rolled back: current-image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 (revision 41eb910ec55c20f76387060a22d84597e08be34d) previous-image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391

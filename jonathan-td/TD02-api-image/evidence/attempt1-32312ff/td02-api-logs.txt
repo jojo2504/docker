@@ -1,0 +1,8 @@
+Failed to read config file: gunicorn.conf.py
+Traceback (most recent call last):
+  File "/opt/venv/lib/python3.12/site-packages/gunicorn/app/base.py", line 110, in get_config_from_filename
+    spec.loader.exec_module(mod)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1132, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1190, in get_data
+PermissionError: [Errno 13] Permission denied: '/app/gunicorn.conf.py'

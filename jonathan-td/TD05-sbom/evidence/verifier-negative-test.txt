@@ -1,0 +1,14 @@
+# verifier negative test 2026-12-02T17:17:40Z: proxy recreated with read_only: false via a temporary override
+FAIL proxy root filesystem is writable
+ok   proxy checked
+ok   delivery-api checked
+ok   postgres checked
+ok   API runs a registry digest
+ok   API process UID 10001
+ok   API can read the password file
+ok   postgres steady-state user 70
+ok   network segmentation checked
+FAIL: 1 runtime contract violation(s)
+exit_code=1
+# restored hardened proxy
+PASS: runtime contract (isolation, secrets, limits, least privilege)

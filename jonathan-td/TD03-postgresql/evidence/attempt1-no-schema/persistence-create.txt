@@ -1,0 +1,4 @@
+# before replacement 2026-12-02T17:08:02Z
+{"error":"internal_error"}
+
+http=500

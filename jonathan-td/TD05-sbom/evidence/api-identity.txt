@@ -1,0 +1,3 @@
+uid=10001(app) gid=10001(app) groups=10001(app),20001
+CapEff:	0000000000000000
+NoNewPrivs:	1

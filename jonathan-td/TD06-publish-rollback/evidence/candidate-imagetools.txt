@@ -1,0 +1,3 @@
+Name:      ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391

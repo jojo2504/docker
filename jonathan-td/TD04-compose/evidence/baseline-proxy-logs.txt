@@ -1,0 +1,20 @@
+proxy-1  | /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+proxy-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+proxy-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+proxy-1  | /docker-entrypoint.sh: Configuration complete; ready for start up
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:11:47 +0000] "GET /healthz HTTP/1.1" 200 45 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:11:47 +0000] "GET /readyz HTTP/1.1" 200 43 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:11:47 +0000] "GET /version HTTP/1.1" 200 129 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:15 +0000] "GET /api/items/1 HTTP/1.1" 200 79 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:15 +0000] "GET /api/items/2 HTTP/1.1" 200 79 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:15 +0000] "GET /healthz HTTP/1.1" 200 45 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:15 +0000] "GET /readyz HTTP/1.1" 200 43 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:15 +0000] "GET /version HTTP/1.1" 200 129 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "GET /version HTTP/1.1" 200 129 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "GET /healthz HTTP/1.1" 200 45 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "GET /readyz HTTP/1.1" 200 43 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "GET /api/items/1 HTTP/1.1" 200 79 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "GET /api/items/2 HTTP/1.1" 200 79 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:16 +0000] "POST /api/items HTTP/1.1" 201 98 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:23 +0000] "GET /readyz HTTP/1.1" 200 43 "-" "curl/8.23.0"
+proxy-1  | 172.20.0.1 - - [02/Dec/2026:17:12:23 +0000] "GET /api/items/3 HTTP/1.1" 200 98 "-" "curl/8.23.0"

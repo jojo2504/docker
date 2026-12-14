@@ -1,0 +1,241 @@
+name: Container delivery
+
+# The project lives in usecase/; every run step executes there.
+# - pull_request: validate only (tests, policy, image behaviour). Never publishes.
+# - push to main (the release branch) touching build inputs, or manual dispatch on
+#   main: validate, then publish ONE candidate tagged with the full Git SHA, scan that
+#   exact digest and upload a checksum-bound "release" artifact.
+# Deployment is NOT done here: no SSH keys, no host credentials. The Docker host
+# pulls the approved digest with scripts/deploy.sh.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    # Evidence-only commits must not publish a new image.
+    paths:
+      - .github/workflows/container-delivery.yml
+      - usecase/.dockerignore
+      - usecase/.trivyignore.yaml
+      - usecase/Dockerfile
+      - usecase/app/**
+      - usecase/compose.yaml
+      - usecase/gunicorn.conf.py
+      - usecase/nginx/**
+      - usecase/requirements*.txt
+      - usecase/scripts/**
+      - usecase/tests/**
+      - usecase/wsgi.py
+  workflow_dispatch:
+
+# Default for every job; publishing gets packages: write on its own job only.
+permissions:
+  contents: read
+
+concurrency:
+  group: container-delivery-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: usecase
+
+env:
+  APP_VERSION: "0.3.0"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: usecase/requirements-dev.txt
+      - name: Test the supplied application contract
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --require-hashes --requirement requirements-dev.txt
+          python -m compileall -q app tests
+          python -m pytest -q
+      - name: Shell syntax of runbooks
+        run: bash -n scripts/*.sh
+      - name: Lint Dockerfile (pinned hadolint)
+        run: |
+          set -Eeuo pipefail
+          . scripts/course-env.sh
+          docker run --rm -i "$HADOLINT_IMAGE" < Dockerfile
+      - name: Reject dangerous definitions (and prove violations are rejected)
+        run: |
+          set -Eeuo pipefail
+          docker compose --env-file .env.example -p docker-delivery config --quiet
+          bash scripts/check_definitions.sh
+          bash scripts/check_definitions.sh --self-test
+      - name: Build and test the image behaviour (no push)
+        run: |
+          set -Eeuo pipefail
+          . scripts/course-env.sh
+          docker build --platform "$COURSE_IMAGE_PLATFORM" \
+            --build-arg "PYTHON_IMAGE=$PYTHON_IMAGE" \
+            --build-arg "GIT_SHA=$GITHUB_SHA" --build-arg "APP_VERSION=$APP_VERSION" \
+            --build-arg "SOURCE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag delivery-api:ci .
+          test "$(docker image inspect --format '{{.Config.User}}' delivery-api:ci)" = 10001:10001
+          docker run --detach --name ci-api --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --tmpfs /tmp \
+            --publish 127.0.0.1:8000:8000 \
+            --env POSTGRES_PASSWORD=unused-ci-placeholder delivery-api:ci
+          for _ in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/healthz
+          curl -fsS http://127.0.0.1:8000/version | python3 -c 'import json,os,sys; v=json.load(sys.stdin); assert v["git_sha"]==os.environ["GITHUB_SHA"], v'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/readyz)" = 503
+          docker rm -f ci-api
+
+  publish:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name (lower-case)
+        id: name
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY,,}/delivery-api" >> "$GITHUB_OUTPUT"
+      - name: Load pinned base image
+        id: pins
+        run: |
+          . scripts/course-env.sh
+          echo "python_image=$PYTHON_IMAGE" >> "$GITHUB_OUTPUT"
+          echo "platform=$COURSE_IMAGE_PLATFORM" >> "$GITHUB_OUTPUT"
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the candidate (full Git SHA tag)
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: usecase
+          platforms: ${{ steps.pins.outputs.platform }}
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.name.outputs.repo }}:${{ github.sha }}
+          build-args: |
+            PYTHON_IMAGE=${{ steps.pins.outputs.python_image }}
+            GIT_SHA=${{ github.sha }}
+            APP_VERSION=${{ env.APP_VERSION }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+      - name: Record the digest reference
+        id: ref
+        env:
+          REPO: ${{ steps.name.outputs.repo }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image=$REPO@$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Published $REPO@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+  # Supply chain and release candidate share one job: the pinned action set has
+  # upload-artifact but no download-artifact, so the scan outputs are assembled here.
+  supply-chain-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.publish.outputs.image }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR (read)
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull and export the exact digest
+        run: |
+          set -Eeuo pipefail
+          [[ "$IMAGE" =~ ^ghcr\.io/.+@sha256:[a-f0-9]{64}$ ]]
+          docker pull "$IMAGE"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/scan" "$RUNNER_TEMP/release" "$RUNNER_TEMP/trivy-cache"
+          docker image save --output "$RUNNER_TEMP/scan/api.tar" "$IMAGE"
+          cp .trivyignore.yaml "$RUNNER_TEMP/scan/"
+      - name: SBOM and vulnerability report (pinned Trivy, no Docker socket)
+        run: |
+          set -Eeuo pipefail
+          . scripts/course-env.sh
+          trivy() {
+            docker run --rm \
+              --mount "type=bind,source=$RUNNER_TEMP/scan,target=/scan,readonly" \
+              --mount "type=bind,source=$RUNNER_TEMP/trivy-cache,target=/root/.cache" \
+              "$TRIVY_IMAGE" image --input /scan/api.tar "$@"
+          }
+          trivy --format cyclonedx > "$RUNNER_TEMP/release/sbom.cdx.json"
+          # Filtered on purpose: fixed HIGH/CRITICAL candidates (the full scan is TD05's).
+          trivy --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --format json \
+            > "$RUNNER_TEMP/release/vulnerabilities.json"
+          python3 -m json.tool "$RUNNER_TEMP/release/sbom.cdx.json" > /dev/null
+          python3 -m json.tool "$RUNNER_TEMP/release/vulnerabilities.json" > /dev/null
+      - name: Release gate (fixed HIGH/CRITICAL without a valid exception fails)
+        run: |
+          set -Eeuo pipefail
+          . scripts/course-env.sh
+          set +e
+          docker run --rm \
+            --mount "type=bind,source=$RUNNER_TEMP/scan,target=/scan,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/trivy-cache,target=/root/.cache" \
+            "$TRIVY_IMAGE" image --input /scan/api.tar --scanners vuln \
+            --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile /scan/.trivyignore.yaml --exit-code 1 --format table \
+            > "$RUNNER_TEMP/release/scan-gate.txt" 2>&1
+          gate=$?
+          set -e
+          echo "gate_exit_code=$gate" >> "$RUNNER_TEMP/release/scan-gate.txt"
+          cat "$RUNNER_TEMP/release/scan-gate.txt"
+          test "$gate" -eq 0
+      - name: Assemble checksum-bound release record
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/release"
+          {
+            echo "image=$IMAGE"
+            echo "git_sha=$GITHUB_SHA"
+            echo "app_version=$APP_VERSION"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "created_at_utc=$(date -u +%FT%TZ)"
+          } > release.env
+          sha256sum release.env sbom.cdx.json vulnerabilities.json scan-gate.txt > artifact-checksums.sha256
+          cat release.env artifact-checksums.sha256
+          rm -f -- "$RUNNER_TEMP/scan/api.tar"
+      - name: Upload release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 30

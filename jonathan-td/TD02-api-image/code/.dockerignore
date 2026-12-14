@@ -1,0 +1,61 @@
+# Minimal non-negotiable exclusions supplied for safety.
+.git
+.env
+.env.*
+secrets
+.docker-auth
+.gh-auth
+
+# Context policy (TD02): the image needs only Dockerfile inputs
+# (requirements.txt, gunicorn.conf.py, wsgi.py, app/). Everything else is
+# excluded so it cannot leak into a layer or invalidate the build cache.
+
+# VCS / CI metadata
+.github
+.gitignore
+.gitattributes
+
+# Evidence, submission packs, release records, local state
+evidence
+final-docker-delivery-pack
+release.env
+deploy
+backups
+*.dump
+.course
+.course-operations.log
+
+# Local environments, caches, logs
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+*.log
+
+# Tests and dev-only inputs are not needed at runtime
+tests
+requirements-dev.in
+requirements-dev.txt
+requirements.in
+
+# Operator tooling and other non-runtime definitions
+scripts
+nginx
+db
+compose.yaml
+compose.*.yaml
+docker-compose*.yml
+versions.env
+README.md
+*.md
+
+# Editor / OS noise
+.idea
+.vscode
+*.swp
+.DS_Store

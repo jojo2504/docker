@@ -1,0 +1,11 @@
+# host observations 2026-12-02T17:14:02Z
+engine=29.9.0 api=1.56 os=linux
+rootless=[name=seccomp,profile=builtin name=cgroupns] cgroup=2 storage=overlay2
+srw-rw---- 1 root docker 0 Nov 27 16:41 /var/run/docker.sock
+jojo ollama docker nopasswdlogin i2c video input wheel
+listeners on 8080/5432/8000:
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      4096       127.0.0.1:8080       0.0.0.0:*
+proxy user=101 readonly=false capdrop=null secopt=null privileged=false netmode=docker-delivery_edge
+delivery-api user=10001:10001 readonly=false capdrop=null secopt=null privileged=false netmode=docker-delivery_data
+postgres user= readonly=false capdrop=null secopt=null privileged=false netmode=docker-delivery_data

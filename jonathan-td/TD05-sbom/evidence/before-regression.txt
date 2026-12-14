@@ -1,0 +1,7 @@
+ok   running image is ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8
+ok   /version git_sha 41eb910ec55c20f76387060a22d84597e08be34d
+ok   healthz ok, readyz ready
+ok   only proxy published, on 127.0.0.1
+ok   TD03 markers present (2 rows)
+ok   item 5 survived API replacement (33b3d0837efa -> f692acbd40bd)
+PASS: identity, behaviour, isolation, TD03 data and persistence regression succeeded

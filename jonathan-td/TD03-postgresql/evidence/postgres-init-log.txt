@@ -1,0 +1,4 @@
+2026-12-02 17:08:35.779 UTC [47] LOG:  database system is ready to accept connections
+/usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001-schema.sql
+CREATE TABLE
+2026-12-02 17:08:36.151 UTC [1] LOG:  database system is ready to accept connections

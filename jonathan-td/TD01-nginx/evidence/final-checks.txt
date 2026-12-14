@@ -1,0 +1,41 @@
++ bash -n scripts/td01-run.sh
+++ docker inspect --format '{{.Id}}' td01-web
++ container_id=051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
++ docker inspect --format 'id={{.Id}} image={{.Config.Image}} image_id={{.Image}} labels={{json .Config.Labels}} state={{.State.Status}}' td01-web
+id=051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2 image=nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 image_id=sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201 labels={"course.environment":"course-lab","course.lab":"TD01","maintainer":"NGINX Docker Maintainers <docker-maint@nginx.com>","org.opencontainers.image.created":"2026-05-11T02:30:43.384Z","org.opencontainers.image.description":"Unprivileged NGINX Dockerfiles","org.opencontainers.image.licenses":"Apache-2.0","org.opencontainers.image.revision":"c4edb2fc1a693a7bdae4ab2bbc1c7fe63622290f","org.opencontainers.image.source":"https://github.com/nginx/docker-nginx-unprivileged","org.opencontainers.image.title":"docker-nginx-unprivileged","org.opencontainers.image.url":"https://github.com/nginx/docker-nginx-unprivileged","org.opencontainers.image.version":"1.29.8-alpine"} state=running
+++ docker inspect --format '{{.Config.Image}}' td01-web
++ '[' nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 = nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705 ']'
+++ docker inspect --format '{{.Image}}' td01-web
+++ docker image inspect --format '{{.Id}}' nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
++ '[' sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201 = sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201 ']'
++ docker port td01-web
+8080/tcp -> 127.0.0.1:8080
++ curl --fail --silent --show-error --dump-header evidence/TD01/final-http-headers.txt --output evidence/TD01/final-http.html http://127.0.0.1:8080/
++ cat evidence/TD01/final-http-headers.txt
+HTTP/1.1 200 OK
+Server: nginx/1.29.8
+Date: Tue, 03 Nov 2026 17:47:25 GMT
+Content-Type: text/html
+Content-Length: 896
+Last-Modified: Tue, 07 Apr 2026 12:09:53 GMT
+Connection: keep-alive
+ETag: "69d4f411-380"
+Accept-Ranges: bytes
+
+++ docker inspect --format '{{index .Config.Labels "course.lab"}}' 051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
++ '[' TD01 = TD01 ']'
+++ docker inspect --format '{{index .Config.Labels "course.environment"}}' 051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
++ '[' course-lab = course-lab ']'
++ docker stop 051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
+051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
++ docker inspect --format 'id={{.Id}} state={{.State.Status}}' 051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
+id=051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2 state=exited
++ docker rm 051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
+051b04e6e89da9e42957e984cfe942b0c31efaa4a5c2cfc668bfbb8a8a045cf2
++ docker ps -a --filter 'name=^/td01-web$'
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
++ docker image inspect --format 'image_id={{.Id}} digests={{json .RepoDigests}}' nginxinc/nginx-unprivileged:1.29-alpine@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705
+image_id=sha256:7312fa98595737958df41e20f21a2880dd9775f455c6bf76e638024dc755d201 digests=["nginxinc/nginx-unprivileged@sha256:8059701048a6cc7d64e8ab2812a44be70161bfa9ecfc01d69e95b8ff2a648705"]
++ test -f scripts/td01-run.sh
++ ss -ltnp 'sport = :8080'
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess

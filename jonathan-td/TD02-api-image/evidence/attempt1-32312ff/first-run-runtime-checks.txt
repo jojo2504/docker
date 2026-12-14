@@ -1,0 +1,2 @@
+name=/td02-api user=10001:10001 image=delivery-api:32312ff4a8c402928ce3b7b01d8cdf5dbd5c00d8 ports={"8000/tcp":[{"HostIp":"127.0.0.1","HostPort":"8080"}]} labels={"course.environment":"course-lab","course.lab":"TD02","org.opencontainers.image.revision":"32312ff4a8c402928ce3b7b01d8cdf5dbd5c00d8","org.opencontainers.image.source":"https://github.com/jojo2504/docker-workshops","org.opencontainers.image.title":"delivery-api","org.opencontainers.image.version":"0.2.0"}
+health=unhealthy

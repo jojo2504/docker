@@ -1,0 +1,8 @@
+# definition replay 2026-12-02T17:18:20Z known_good_sha=50093cb018378c710ba46954f41e9b09af8900e6
+known-good config ok
+ Container docker-delivery-postgres-1 Healthy 
+ Container docker-delivery-delivery-api-1 Healthy 
+ Container docker-delivery-proxy-1 Healthy 
+proxy readonly=false capdrop=null user=101
+delivery-api readonly=false capdrop=null user=10001:10001
+postgres readonly=false capdrop=null user=

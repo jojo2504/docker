@@ -1,0 +1,20 @@
+# Time-bounded exceptions for the CI release gate (fixed HIGH findings).
+# Decision and reachability analysis: evidence/TD05/TRIAGE.md. Owner: jojo2504.
+# Each entry expires; after expired_at the gate fails again until the base image
+# is rebuilt on an approved fixed digest or the decision is renewed.
+vulnerabilities:
+  - id: CVE-2026-103111
+    statement: Debian base package, not on the API request path; base digest frozen by course manifest (TRIAGE.md)
+    expired_at: 2026-12-16
+  - id: CVE-2026-109518
+    statement: Debian base package, not on the API request path; base digest frozen by course manifest (TRIAGE.md)
+    expired_at: 2026-12-16
+  - id: CVE-2026-124851
+    statement: Debian base package, not on the API request path; base digest frozen by course manifest (TRIAGE.md)
+    expired_at: 2026-12-16
+  - id: CVE-2026-84782
+    statement: Debian base package, not on the API request path; base digest frozen by course manifest (TRIAGE.md)
+    expired_at: 2026-12-16
+  - id: CVE-2026-85091
+    statement: Debian base package, not on the API request path; base digest frozen by course manifest (TRIAGE.md)
+    expired_at: 2026-12-16

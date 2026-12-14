@@ -1,0 +1,48 @@
+[2026-12-02T17:32:38Z] pending: deploy ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 -> ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391: Pulling from jojo2504/docker-workshops/delivery-api
+6b37362b3da7: Already exists
+3764a9a7d1e8: Already exists
+b0dc7f87bef1: Already exists
+06ad939ed42b: Already exists
+012c05c8bced: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+592cb9fb8971: Pulling fs layer
+a4a0d50659ee: Pulling fs layer
+086cc263580b: Pulling fs layer
+a4a0d50659ee: Waiting
+086cc263580b: Waiting
+012c05c8bced: Verifying Checksum
+012c05c8bced: Download complete
+012c05c8bced: Pull complete
+4f4fb700ef54: Verifying Checksum
+4f4fb700ef54: Download complete
+4f4fb700ef54: Pull complete
+a4a0d50659ee: Verifying Checksum
+a4a0d50659ee: Download complete
+086cc263580b: Verifying Checksum
+086cc263580b: Download complete
+592cb9fb8971: Download complete
+592cb9fb8971: Pull complete
+a4a0d50659ee: Pull complete
+086cc263580b: Pull complete
+Digest: sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+Status: Downloaded newer image for ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391
+[2026-12-02T17:32:44Z] candidate revision adac0e343f2fee69782496774d6ad69177e9463a
+ Container docker-delivery-delivery-api-1 Recreate 
+ Container docker-delivery-delivery-api-1 Recreated 
+ Container docker-delivery-delivery-api-1 Starting 
+ Container docker-delivery-delivery-api-1 Started 
+ Container docker-delivery-delivery-api-1 Waiting 
+ Container docker-delivery-delivery-api-1 Healthy 
+PASS: liveness, readiness, and release-identity checks succeeded
+ok   proxy checked
+ok   delivery-api checked
+ok   postgres checked
+ok   API runs a registry digest
+ok   API process UID 10001
+ok   API can read the password file
+ok   postgres steady-state user 70
+ok   network segmentation checked
+PASS: runtime contract (isolation, secrets, limits, least privilege)
+[2026-12-02T17:32:55Z] deployed: current-image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:3507d39bdbfcbb2c556029d7bd12ef0dacac3f305c0111adf4b6bdc7ce66f391 previous-image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 revision=adac0e343f2fee69782496774d6ad69177e9463a

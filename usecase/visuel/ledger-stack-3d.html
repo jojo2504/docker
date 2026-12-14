@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Ledger Delivery Stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: simulation floor on the left, fault controls, live metrics and journal on the right. Single dark theme by choice. */
+:root {
+  --bg: #070d17;
+  --panel: #0e1724;
+  --card: #111c2c;
+  --line: #22314a;
+  --ink: #e4ebf4;
+  --muted: #8b9cb4;
+  --teal: #3fc1b0;   /* edge network, success */
+  --amber: #f0a640;  /* data network, 503 */
+  --violet: #a294ff; /* candidate image D */
+  --bad: #ff6170;    /* 502, failures */
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-body); }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 404px; height: 100%; }
+.stage-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.hud { padding: 14px 20px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  background: linear-gradient(180deg, #0b1422, transparent); border-bottom: 1px solid #142036; }
+.hud .titles { display: flex; flex-direction: column; gap: 2px; margin-right: auto; }
+.hud h1 { margin: 0; font: 600 19px/1.2 var(--font-body); text-wrap: balance; }
+.hud p { margin: 0; color: var(--muted); font-size: 13px; }
+.chip { font: 500 12.5px/1.3 var(--font-mono); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+  background: #111c30; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; transition: border-color .3s, color .3s, background .3s; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.clock::before { display: none; }
+.chip.clock { color: var(--muted); }
+.chip.bad { border-color: var(--bad); color: #ffd0d5; background: #2a1119; }
+.chip.bad::before { animation: blink .7s steps(2) infinite; }
+.chip.warn { border-color: var(--amber); color: #ffe2b8; }
+.chip.ok { border-color: var(--teal); color: #c8f3ec; }
+.chip.ok::before { animation: soft 2s ease-in-out infinite; }
+.chip.cand { border-color: var(--violet); color: #ddd8ff; }
+.stage-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#stage { position: absolute; inset: 0; }
+#stage canvas { display: block; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; will-change: transform;
+  font: 500 12px/1.25 var(--font-body); color: var(--ink); text-shadow: 0 1px 3px #000c; }
+.lbl small { display: block; font: 400 11px/1.3 var(--font-mono); color: #a7b6cb; }
+.lbl { text-shadow: 0 1px 3px #000, 0 0 8px #000c; }
+.lbl.net { font-weight: 600; letter-spacing: .05em; text-transform: uppercase; font-size: 11px; }
+.lbl.net.edge { color: var(--teal); } .lbl.net.data { color: var(--amber); }
+.pill { display: inline-block; margin-left: 5px; padding: 2px 5px; border-radius: 3px; vertical-align: 1px;
+  font: 600 9.5px/1 var(--font-mono); letter-spacing: .04em; text-shadow: none; }
+.pill.ok { background: #16463f; color: #bff5ec; }
+.pill.warn { background: #4d3510; color: #ffe2b8; }
+.pill.cand { background: #2e2862; color: #ddd8ff; }
+.pill.bad { background: #6a1a27; color: #ffe0e4; animation: blink .8s steps(2) infinite; }
+.legend { position: absolute; left: 20px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 8px currentColor; }
+.stage-tools { position: absolute; right: 14px; bottom: 10px; display: flex; gap: 6px; }
+.stage-tools button { padding: 6px 9px; font-size: 12px; background: #0f1a2bee; }
+/* Static gradient, only opacity animates: stays on the compositor, no repaint of the stage. */
+.vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; will-change: opacity;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(255, 60, 80, .30) 100%); }
+.vignette.on { animation: redpulse 1.6s ease-in-out infinite; }
+.toasts { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 2; }
+.toast { min-width: 260px; max-width: 460px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--teal);
+  background: rgba(12, 20, 34, .96); box-shadow: 0 8px 28px #0008;
+  animation: toast-in .35s cubic-bezier(.2,1.4,.4,1), toast-out .45s ease-in 2.9s forwards; }
+.toast b { display: block; font: 600 11px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.toast span { font-size: 13px; }
+.toast.bad { border-left-color: var(--bad); } .toast.bad b { color: var(--bad); }
+.toast.ok b { color: var(--teal); }
+.toast.warn { border-left-color: var(--amber); } .toast.warn b { color: var(--amber); }
+.toast.cand { border-left-color: var(--violet); } .toast.cand b { color: var(--violet); }
+
+.panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 16px 18px 24px;
+  display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+h2 { margin: 0 0 8px; font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sec-head h2 { margin: 0; }
+.hint { font-size: 11px; color: #61728c; }
+.faults { display: grid; gap: 6px; }
+.fault { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 8px 8px 11px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); transition: border-color .3s, background .3s, box-shadow .3s; }
+.fault .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 6px #3fc1b088; }
+.fault .name { font-weight: 600; font-size: 13px; }
+.fault .sub { font: 11px/1.35 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.fault button { min-width: 128px; justify-content: space-between; }
+.fault.broken { border-color: #8a3442; background: linear-gradient(90deg, #2c111a, var(--card) 75%); box-shadow: 0 0 18px -6px #ff617088; }
+.fault.broken .dot { background: var(--bad); box-shadow: 0 0 8px 1px var(--bad); animation: soft .8s ease-in-out infinite; }
+.fault.broken .sub { color: #ffb3bc; }
+.fault.busy .dot { background: var(--amber); animation: spin-dot .8s linear infinite; }
+.fault.cand.broken { border-color: #5a4fb0; background: linear-gradient(90deg, #1d1838, var(--card) 75%); box-shadow: 0 0 18px -6px #a294ff88; }
+.fault.cand.broken .dot { background: var(--violet); }
+.fault.cand.broken .sub { color: #cfc8ff; }
+.big-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.big-row button { padding: 11px 10px; font-weight: 600; justify-content: center; }
+.backup-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.backup-row span { font: 11px/1.35 var(--font-mono); color: var(--muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; border-left: 3px solid var(--teal); min-width: 0;
+  background: var(--card); transition: border-color .3s, box-shadow .3s; }
+.tile.warn { border-left-color: var(--amber); } .tile.bad { border-left-color: var(--bad); box-shadow: 0 0 16px -6px #ff617088; } .tile.cand { border-left-color: var(--violet); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font: 500 19px/1.25 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile .v.small { font-size: 12px; }
+.tile .v.mid { font-size: 14px; }
+.tile.wide { grid-column: 1 / -1; }
+.meter { height: 4px; border-radius: 2px; background: #1a2638; margin-top: 5px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; background: var(--teal); transition: width .4s, background .4s; }
+#chart { width: 100%; height: 104px; display: block; }
+.chart-key { display: flex; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.chart-key i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button { font: 500 13px/1 var(--font-body); color: var(--ink); background: #1a273b; border: 1px solid #2d4060;
+  border-radius: 6px; padding: 8px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s, border-color .15s, transform .08s; }
+button:hover:not(:disabled) { background: #22334d; border-color: #3f5a84; }
+button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary { background: #134039; border-color: var(--teal); }
+button.primary:hover:not(:disabled) { background: #185249; border-color: #63dccb; }
+button.danger { background: #2a141b; border-color: #8a3442; }
+button.danger:hover:not(:disabled) { background: #3a1822; border-color: var(--bad); }
+button[aria-pressed="true"] { background: #2a3c5c; border-color: #6f8fc4; }
+kbd { font: 500 10px/1 var(--font-mono); border: 1px solid #3a4c6c; border-bottom-width: 2px; border-radius: 4px; padding: 2px 4px; color: var(--muted); }
+label.rate { display: flex; align-items: center; gap: 10px; font-size: 13px; width: 100%; }
+label.rate input { flex: 1; accent-color: var(--teal); }
+label.rate output { font: 500 13px var(--font-mono); min-width: 74px; text-align: right; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; }
+.steps li { padding: 3px 8px; border-radius: 4px; color: var(--muted); border-left: 2px solid transparent; transition: background .3s, color .3s; }
+.steps li.on { color: var(--ink); background: #1a2840; border-left-color: var(--teal); }
+table { width: 100%; border-collapse: collapse; font: 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+th { text-align: left; font: 500 11px var(--font-body); color: var(--muted); padding: 0 6px 4px 0; border-bottom: 1px solid var(--line); }
+td { padding: 3px 6px 3px 0; border-bottom: 1px solid #1a2638; }
+td.r { text-align: right; }
+tr.new td { animation: rowin 1s ease-out; }
+tr.d td.r { color: var(--violet); }
+.log { list-style: none; margin: 0; padding: 0; font: 12px/1.45 var(--font-mono); display: flex; flex-direction: column; gap: 5px; }
+.log li { border-left: 2px solid var(--line); padding-left: 8px; overflow-wrap: anywhere; animation: logIn .35s ease-out; }
+.log li time { color: var(--muted); margin-right: 6px; }
+.log li.ok { border-left-color: var(--teal); } .log li.warn { border-left-color: var(--amber); } .log li.bad { border-left-color: var(--bad); } .log li.cand { border-left-color: var(--violet); }
+.fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes soft { 50% { opacity: .4; } }
+@keyframes spin-dot { 0% { transform: scale(.6); } 50% { transform: scale(1.1); } 100% { transform: scale(.6); } }
+@keyframes redpulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes rowin { from { background: #3fc1b040; } to { background: transparent; } }
+@keyframes logIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 960px) {
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage-col { height: 72vh; min-height: 440px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage-col" aria-label="Simulation de la stack de livraison">
+    <header class="hud">
+      <div class="titles">
+        <h1>Payment order ledger</h1>
+        <p>proxy → delivery-api → PostgreSQL · release by digest · synthetic data</p>
+      </div>
+      <span class="chip clock" id="clock">t+00:00</span>
+      <span class="chip ok" id="health" role="status">Nominal</span>
+      <span class="chip ok" id="phase">Nominal traffic</span>
+    </header>
+    <div class="stage-wrap">
+      <div id="stage"></div>
+      <div id="labels"></div>
+      <div class="vignette" id="vignette"></div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#3fc1b0;color:#3fc1b0"></i>request / 201 commit</span>
+        <span><i style="background:#ff6170;color:#ff6170"></i>502 / rejected</span>
+        <span><i style="background:#f0a640;color:#f0a640"></i>503 not_ready</span>
+        <span><i style="background:#cfe0ff;color:#cfe0ff"></i>backup / restore</span>
+      </div>
+      <div class="stage-tools">
+        <button id="b-glow" aria-pressed="false" title="Light halo (post-processing, costs GPU)">Glow</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section>
+      <div class="sec-head"><h2>Break / restore</h2><span class="hint">keys 1–6 · any time</span></div>
+      <div class="faults" id="faults"></div>
+      <div class="big-row">
+        <button class="danger" id="b-chaos">Random fault <kbd>X</kbd></button>
+        <button class="primary" id="b-heal">Restore all <kbd>R</kbd></button>
+      </div>
+      <div class="backup-row">
+        <button id="b-backup">Backup <kbd>B</kbd></button>
+        <span id="backup-info"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Metrics (simulated time)</h2>
+      <div class="tiles">
+        <div class="tile"><div class="k">Requests / s</div><div class="v" id="m-rps">0</div></div>
+        <div class="tile"><div class="k">Commits / s</div><div class="v" id="m-cps">0</div></div>
+        <div class="tile" id="t-err"><div class="k">Errors (10 s)</div><div class="v" id="m-err">0 %</div></div>
+        <div class="tile"><div class="k">Orders in DB</div><div class="v" id="m-rows">0</div></div>
+        <div class="tile" id="t-avail"><div class="k">Availability (60 s)</div><div class="v" id="m-avail">100 %</div><div class="meter"><i id="m-avail-bar"></i></div></div>
+        <div class="tile" id="t-inc"><div class="k">Incidents · last MTTR</div><div class="v mid" id="m-inc">0 · —</div></div>
+        <div class="tile wide" id="t-image"><div class="k">Active API image</div><div class="v small" id="m-image"></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Throughput per second · last 40 s</h2>
+      <canvas id="chart" aria-label="Histogram of responses per second"></canvas>
+      <div class="chart-key"><span><i style="background:#3fc1b0"></i>201</span><span><i style="background:#ff6170"></i>502</span><span><i style="background:#f0a640"></i>503</span></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>Automatic scenario</h2><span class="hint">Space = pause</span></div>
+      <div class="row">
+        <button class="primary" id="b-auto" aria-pressed="true">Pause</button>
+        <span style="color:var(--muted);font-size:12px">Speed</span>
+        <button data-speed="1" aria-pressed="true">1×</button>
+        <button data-speed="2" aria-pressed="false">2×</button>
+        <button data-speed="4" aria-pressed="false">4×</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="rate" for="rate">Load
+          <input type="range" id="rate" min="1" max="200" step="1" value="40">
+          <output id="rate-out" for="rate">40 req/s</output>
+        </label>
+      </div>
+      <ol class="steps" id="steps" style="margin-top:10px"></ol>
+    </section>
+
+    <section>
+      <h2>Latest committed orders</h2>
+      <table><thead><tr><th>id</th><th>reference</th><th class="r">image</th></tr></thead><tbody id="ledger"></tbody></table>
+    </section>
+
+    <section>
+      <h2>Operations log</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<!-- Optional glow. If any of these fail to load, the scene renders without post-processing. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COLORS = { teal: 0x3fc1b0, ok: 0x8ff0dc, amber: 0xf0a640, bad: 0xff6170, violet: 0xa294ff, aux: 0xcfe0ff, node: 0x1a2840, edge: 0x7f95b5, dim: 0x3a4658, smoke: 0x6a3a48 };
+  const IMAGES = {
+    P: { label: "P · known-good", digest: "sha256:63c40d28…f6ac8", sha: "41eb910e", color: 0x3fc1b0 },
+    D: { label: "D · candidat", digest: "sha256:3507d39b…f391", sha: "adac0e34", color: 0xa294ff }
+  };
+
+  // ---------- simulation state ----------
+  const SIM = { t: 0, speed: 1 };
+  const state = {
+    rate: 40, spike: false, image: "P", dbUp: true, proxyPort: 8000, proxyDown: false, apiDown: false, apiCrashed: false,
+    rows: 1240, lastN: 1240, recent: [], deleted: [],
+    backup: { lastN: 1240, rows: 1240, at: 0 }, // nightly dump present at start, so a delete is always recoverable
+    busy: new Set(), incidents: new Map(), incidentCount: 0, mttr: null
+  };
+  const auto = { on: !reduceMotion, resume: null, dirty: false, restart: false };
+  const timers = [];
+  const simWait = (s) => new Promise((r) => timers.push({ at: SIM.t + s, r }));
+  const tweens = [];
+  const tween = (dur, update) => new Promise((r) => tweens.push({ start: SIM.t, dur, update, r }));
+  const ref = (n) => "PO-2026-" + String(n).padStart(6, "0");
+  const clock = (t) => { const s = Math.floor(t); return "t+" + String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  let ledgerDirty = true;
+
+  // ---------- log, toasts & metrics ----------
+  function log(msg, kind) {
+    const li = document.createElement("li");
+    if (kind) li.className = kind;
+    const t = document.createElement("time");
+    t.textContent = clock(SIM.t);
+    li.append(t, document.createTextNode(msg));
+    const ul = $("log");
+    ul.prepend(li);
+    while (ul.children.length > 60) ul.lastChild.remove();
+  }
+  function toast(title, text, kind) {
+    const box = $("toasts");
+    const el = document.createElement("div");
+    el.className = "toast " + (kind || "");
+    const b = document.createElement("b"); b.textContent = title;
+    const s = document.createElement("span"); s.textContent = text;
+    el.append(b, s);
+    box.prepend(el);
+    while (box.children.length > 3) box.lastChild.remove();
+    setTimeout(() => el.remove(), 3400);
+  }
+  const buckets = new Map(); // sim second -> {sent, ok, e502, e503}
+  function bucket() {
+    const k = Math.floor(SIM.t);
+    let b = buckets.get(k);
+    if (!b) { b = { sent: 0, ok: 0, e502: 0, e503: 0 }; buckets.set(k, b); }
+    return b;
+  }
+  function phase(text, kind) { const el = $("phase"); el.textContent = text; el.className = "chip" + (kind ? " " + kind : ""); }
+
+  // ---------- 3D hooks (null without WebGL) ----------
+  let fx = null;
+  const fxCall = (name, ...a) => (fx && fx[name] ? fx[name](...a) : Promise.resolve());
+  const BURST_NODE = { db: "db", proxy: "proxy", api: "api", release: "api", data: "pgdata" };
+
+  function openIncident(key, label) {
+    if (state.incidents.has(key)) return;
+    state.incidents.set(key, { start: SIM.t, label });
+    state.incidentCount++;
+    toast("Incident", label, key === "release" ? "cand" : "bad");
+    fxCall("burst", BURST_NODE[key], key === "release" ? COLORS.violet : COLORS.bad, 60);
+    fxCall("shake", 0.5);
+  }
+  function resolveIncident(key) {
+    const inc = state.incidents.get(key);
+    if (!inc) return;
+    state.incidents.delete(key);
+    state.mttr = SIM.t - inc.start;
+    toast("Restored", `${inc.label} · MTTR ${state.mttr.toFixed(1)} s`, "ok");
+    fxCall("burst", BURST_NODE[key], COLORS.ok, 45);
+  }
+
+  // ---------- operations (shared by auto, manual and keyboard) ----------
+  // One lock per component: different components can break and heal concurrently.
+  async function withOp(key, fn) {
+    while (state.busy.has(key)) await simWait(0.1);
+    state.busy.add(key); refreshButtons();
+    try { await fn(); } finally { state.busy.delete(key); refreshButtons(); }
+  }
+
+  const opBackup = () => withOp("data", async () => {
+    if (!state.dbUp || state.deleted.length) return;
+    phase("Backup in progress", "ok");
+    log("backup.sh: pg_dump --format=custom while traffic keeps flowing");
+    fxCall("stream", "pgdata", "backup", 18, 1.4);
+    await simWait(1.6);
+    state.backup = { lastN: state.lastN, rows: state.rows, at: SIM.t };
+    fxCall("burst", "backup", COLORS.aux, 26);
+    log(`Dump verified: ${state.rows} orders up to ${ref(state.lastN)}, SHA-256 recorded`, "ok");
+  });
+
+  const opDelete = () => withOp("data", async () => {
+    if (!state.dbUp) return;
+    const limit = state.backup.lastN;
+    let n;
+    do { n = limit - Math.floor(Math.random() * Math.min(limit, 400)); } while (state.deleted.some((d) => d.n === n));
+    state.deleted.push({ n });
+    state.recent = state.recent.filter((r) => r.n !== n);
+    state.rows--;
+    ledgerDirty = true;
+    phase("Order deleted by mistake", "bad");
+    log(`DELETE FROM items WHERE id = ${n}: ${ref(n)} is no longer served (GET → 404)`, "bad");
+    openIncident("data", `${ref(n)} deleted (GET → 404)`);
+  });
+
+  const opRestore = () => withOp("data", async () => {
+    if (!state.deleted.length) return;
+    if (!state.dbUp) { log("postgres stopped: restore postponed", "warn"); return; }
+    phase("Targeted restore", "ok");
+    log("restore.sh: checksum OK → pg_restore into restore-check (--network none, no ports)");
+    await fxCall("showRestoreCheck", true);
+    fxCall("stream", "backup", "restore", 14, 1.0);
+    await simWait(1.2);
+    const missing = state.deleted.slice();
+    fxCall("stream", "restore", "pgdata", Math.max(4, missing.length * 3), 0.8);
+    await simWait(1.0);
+    state.rows += missing.length;
+    state.deleted = [];
+    ledgerDirty = true;
+    await fxCall("showRestoreCheck", false);
+    log(`${missing.map((d) => ref(d.n)).join(", ")} copied back unchanged (id, name, created_at); throwaway target removed`, "ok");
+    resolveIncident("data");
+  });
+
+  const opDb = (up) => withOp("db", async () => {
+    if (!up) {
+      if (!state.dbUp) return;
+      state.dbUp = false;
+      phase("postgres stopped: /readyz 503", "warn");
+      log("docker stop postgres: /healthz stays 200, /readyz 503, no order accepted then lost", "warn");
+      openIncident("db", "postgres stopped: /readyz 503");
+    } else {
+      if (state.dbUp) return;
+      phase("Restarting postgres", "warn");
+      log("docker start postgres: same container, same volume");
+      await simWait(1.2);
+      state.dbUp = true;
+      phase("postgres healthy: /readyz 200", "ok");
+      log("pg_isready: accepting connections, /readyz 200", "ok");
+      resolveIncident("db");
+    }
+  });
+
+  const opProxy = (fault) => withOp("proxy", async () => {
+    if (fault) {
+      if (state.proxyPort !== 8000) return;
+      state.proxyPort = 8001;
+      phase("Proxy → :8001: 502 Bad Gateway", "bad");
+      log('nginx: connect() failed (111: Connection refused) upstream "delivery-api:8001"; API and DB healthy', "bad");
+      openIncident("proxy", "proxy → delivery-api:8001: 502");
+    } else {
+      if (state.proxyPort === 8000) return;
+      phase("Recreating the proxy only", "warn");
+      log("One-line fix, then docker compose up --no-deps --force-recreate proxy");
+      state.proxyDown = true;
+      await simWait(0.8);
+      state.proxyPort = 8000;
+      state.proxyDown = false;
+      phase("Proxy repaired", "ok");
+      log("Same request: 200; smoke + regression PASS; API and DB never touched", "ok");
+      resolveIncident("proxy");
+    }
+  });
+
+  const opApi = (up) => withOp("api", async () => {
+    if (!up) {
+      if (state.apiCrashed) return;
+      state.apiCrashed = true;
+      phase("delivery-api killed: 502", "bad");
+      log("docker kill --signal KILL delivery-api: exit 137, nginx → 502 Bad Gateway; database intact", "bad");
+      openIncident("api", "delivery-api killed (exit 137)");
+    } else {
+      if (!state.apiCrashed) return;
+      phase("Restarting delivery-api", "warn");
+      log(`docker compose up -d delivery-api: same image ${state.image} by digest`);
+      await simWait(1.2);
+      state.apiCrashed = false;
+      phase("delivery-api ready", "ok");
+      log("/healthz 200, /readyz 200, smoke PASS", "ok");
+      resolveIncident("api");
+    }
+  });
+
+  const opSpike = (on) => withOp("load", async () => {
+    if (state.spike === on) return;
+    state.spike = on;
+    if (on) {
+      phase("Load spike ×5", "warn");
+      log(`Load spike: ${state.rate * 5} req/s on 127.0.0.1:8080`, "warn");
+      toast("Load", `Spike ×5: ${state.rate * 5} req/s`, "warn");
+    } else {
+      phase("Nominal load", "ok");
+      log(`Load back to ${state.rate} req/s`, "ok");
+    }
+  });
+
+  async function swapImage(target) {
+    await fxCall("flyToken", target);
+    state.apiDown = true;
+    await simWait(0.9);
+    state.image = target;
+    state.apiDown = false;
+    if (state.apiCrashed) { state.apiCrashed = false; resolveIncident("api"); } // recreating the container clears a crash
+    fxCall("burst", "api", IMAGES[target].color, 30);
+  }
+
+  // TD06: D is a healthy release (smoke + regression PASS). The regression FAIL is provoked on purpose
+  // (EXPECTED_GIT_SHA set to P's revision) to prove that detection triggers a verified rollback.
+  const opDeploy = () => withOp("api", async () => {
+    if (state.image === "D") return;
+    phase("Deploying D by digest", "cand");
+    log("APPROVAL.md: D approved, rollback = P. deploy.sh pulls D, recreates delivery-api only", "cand");
+    await swapImage("D");
+    log("smoke PASS: image == D, /version git_sha adac0e34… == OCI label", "ok");
+    await simWait(0.6);
+    log("regression.sh PASS (EXPECTED_GIT_SHA = D): CRUD, TD03 data, persistence, isolation", "ok");
+    phase("D active and healthy", "cand");
+    toast("Release", "D active: smoke + regression PASS", "cand");
+  });
+
+  const opRegress = () => withOp("api", async () => {
+    if (state.image !== "D" || state.incidents.has("release")) return;
+    phase("Simulated regression on D", "bad");
+    log("Testing the rollback path: regression.sh rerun with EXPECTED_GIT_SHA = 41eb910e… (P's revision)", "warn");
+    await simWait(0.6);
+    log("regression.sh: FAIL /version git_sha expected 41eb910e…, observed adac0e34… (exit 1)", "bad");
+    log("D still serves 201s, but what runs is no longer what was expected: \"/version git_sha mismatch\" is a rollback trigger (APPROVAL.md)", "bad");
+    openIncident("release", "Simulated regression FAIL: /version ≠ expected");
+  });
+
+  const opRollback = () => withOp("api", async () => {
+    if (state.image !== "D") return;
+    phase("Rolling back to P", "warn");
+    log("rollback.sh: current=D, previous=P → recreates delivery-api with P (known digest, already verified)");
+    await swapImage("P");
+    phase("P active and verified", "ok");
+    log(`Smoke, contract, regression PASS; ${state.rows} orders intact (an image rollback does not touch the database)`, "ok");
+    resolveIncident("release");
+  });
+
+  async function healAll() {
+    if (!state.incidents.size && !state.spike) { log("Nothing to restore: stack nominal", "ok"); return; }
+    phase("Restoring everything", "warn");
+    log("Runbook: restore each component without touching the others");
+    const jobs = [];
+    if (state.spike) jobs.push(opSpike(false));
+    if (state.proxyPort !== 8000) jobs.push(opProxy(false));
+    if (state.incidents.has("release")) jobs.push(opRollback());
+    else if (state.apiCrashed) jobs.push(opApi(true));
+    jobs.push((async () => { if (!state.dbUp) await opDb(true); if (state.deleted.length) await opRestore(); })());
+    await Promise.all(jobs);
+    if (!state.incidents.size) phase("Stack restored", "ok");
+  }
+
+  // ---------- fault catalogue (drives cards, keyboard and random chaos) ----------
+  const FAULTS = [
+    { id: "db", lock: "db", name: "PostgreSQL", broken: () => !state.dbUp,
+      ok: () => "UP · volume pgdata", ko: () => "STOPPED · /readyz 503",
+      brk: () => opDb(false), fix: () => opDb(true), brkLabel: "Stop", fixLabel: "Restart" },
+    { id: "proxy", lock: "proxy", name: "Proxy nginx", broken: () => state.proxyPort !== 8000,
+      ok: () => "upstream delivery-api:8000", ko: () => "upstream :8001 · 502",
+      brk: () => opProxy(true), fix: () => opProxy(false), brkLabel: "Wrong port", fixLabel: "Repair" },
+    { id: "api", lock: "api", name: "delivery-api", broken: () => state.apiCrashed,
+      ok: () => `READY · UID 10001 · ${state.image}`, ko: () => "SIGKILL · exit 137 · 502",
+      brk: () => opApi(false), fix: () => opApi(true), brkLabel: "Kill", fixLabel: "Restart" },
+    { id: "release", lock: "api", name: "Release", cls: "cand", broken: () => state.incidents.has("release"),
+      ok: () => (state.image === "P" ? "P · 63c40d28… · known-good" : "D · 3507d39b… · smoke + regression PASS"),
+      ko: () => "D · tested with EXPECTED_GIT_SHA = P · FAIL",
+      brk: () => (state.image === "P" ? opDeploy() : opRegress()),
+      chaos: async () => { if (state.image === "P") await opDeploy(); await opRegress(); },
+      fix: () => opRollback(),
+      brkLabel: () => (state.image === "P" ? "Deploy D" : "Simulate regression"),
+      brkCls: () => (state.image === "P" ? "" : "danger"), fixLabel: "Rollback P" },
+    { id: "data", lock: "data", name: "Data", broken: () => state.deleted.length > 0,
+      ok: () => `${state.rows.toLocaleString("en-US")} orders served`, ko: () => `${state.deleted.length} order missing · 404`,
+      brk: () => opDelete(), fix: () => opRestore(), brkLabel: "DELETE", fixLabel: "Restore",
+      brkOff: () => !state.dbUp, fixOff: () => !state.dbUp },
+    { id: "load", lock: "load", name: "Load", broken: () => state.spike,
+      ok: () => `${state.rate} req/s`, ko: () => `spike ×5 · ${state.rate * 5} req/s`,
+      brk: () => opSpike(true), fix: () => opSpike(false), brkLabel: "Spike ×5", fixLabel: "Normal" }
+  ];
+  $("faults").innerHTML = FAULTS.map((f, i) => `<div class="fault${f.cls ? " " + f.cls : ""}" id="f-${f.id}">
+      <span class="dot"></span>
+      <div><div class="name">${f.name}</div><div class="sub" id="fs-${f.id}"></div></div>
+      <button id="fb-${f.id}" data-key="${i + 1}"></button></div>`).join("");
+
+  function randomFault() {
+    const pool = FAULTS.filter((f) => !f.broken() && !state.busy.has(f.lock) && !(f.brkOff && f.brkOff()));
+    if (!pool.length) { log("Everything is already broken", "warn"); return; }
+    const f = pool[Math.floor(Math.random() * pool.length)];
+    (f.chaos || f.brk)();
+  }
+
+  // Any manual action pauses the scenario; resuming first heals everything, then restarts it.
+  const manual = (fn) => () => {
+    if (auto.on) { auto.on = false; log("Manual mode: scenario paused (Play to resume)", "cand"); }
+    auto.dirty = true;
+    refreshButtons();
+    fn();
+  };
+
+  // ---------- scenario ----------
+  const STEPS = [
+    { id: "nominal", text: "Nominal traffic", run: async () => { phase("Nominal traffic", "ok"); await simWait(6); } },
+    { id: "backup", text: "Backup pg_dump + SHA-256", run: () => opBackup() },
+    { id: "delete", text: "Operator error: DELETE of an order", run: async () => { await opDelete(); await simWait(2); } },
+    { id: "restore", text: "Targeted restore from the backup", run: () => opRestore() },
+    { id: "dbdown", text: "Fault: postgres stopped → 503", run: async () => { await opDb(false); await simWait(5); } },
+    { id: "dbup", text: "postgres restarted", run: () => opDb(true) },
+    { id: "proxy", text: "Fault: proxy points to :8001 → 502", run: async () => { await opProxy(true); await simWait(4); } },
+    { id: "repair", text: "Repair: recreate the proxy only", run: () => opProxy(false) },
+    { id: "kill", text: "Fault: delivery-api killed (exit 137)", run: async () => { await opApi(false); await simWait(4); } },
+    { id: "relaunch", text: "Restart delivery-api", run: () => opApi(true) },
+    { id: "spike", text: "Load spike ×5 absorbed", run: async () => { await opSpike(true); await simWait(5); await opSpike(false); } },
+    { id: "deploy", text: "Deploy D: smoke + regression PASS", run: async () => { await opDeploy(); await simWait(4); } },
+    { id: "regress", text: "Simulated regression (EXPECTED_GIT_SHA = P) → FAIL", run: async () => { await opRegress(); await simWait(3); } },
+    { id: "rollback", text: "Rollback to P", run: async () => { await opRollback(); await simWait(3); } }
+  ];
+  $("steps").innerHTML = STEPS.map((s, i) => `<li id="step-${s.id}">${i + 1}. ${s.text}</li>`).join("");
+  function markStep(id) { STEPS.forEach((s) => $("step-" + s.id).classList.toggle("on", s.id === id)); }
+
+  async function autoLoop() {
+    let i = 0;
+    for (;;) {
+      while (!auto.on) await new Promise((r) => { auto.resume = r; });
+      if (auto.restart) { auto.restart = false; markStep(null); await healAll(); i = 0; continue; }
+      markStep(STEPS[i].id);
+      await STEPS[i].run();
+      i = (i + 1) % STEPS.length;
+    }
+  }
+
+  // ---------- UI wiring ----------
+  const btnCache = new Map();
+  function setHTML(el, html) { if (btnCache.get(el) !== html) { btnCache.set(el, html); el.innerHTML = html; } }
+  function refreshButtons() {
+    FAULTS.forEach((f, i) => {
+      const broken = f.broken();
+      const busy = state.busy.has(f.lock);
+      const card = $("f-" + f.id), btn = $("fb-" + f.id);
+      card.classList.toggle("broken", broken);
+      card.classList.toggle("busy", busy);
+      setHTML($("fs-" + f.id), busy ? "in progress…" : broken ? f.ko() : f.ok());
+      const brkLabel = typeof f.brkLabel === "function" ? f.brkLabel() : f.brkLabel;
+      setHTML(btn, `${broken ? f.fixLabel : brkLabel}<kbd>${i + 1}</kbd>`);
+      const cls = broken ? "primary" : f.brkCls ? f.brkCls() : "danger";
+      if (btn.className !== cls) btn.className = cls;
+      btn.disabled = busy || (broken ? !!(f.fixOff && f.fixOff()) : !!(f.brkOff && f.brkOff()));
+    });
+    $("b-backup").disabled = state.busy.has("data") || !state.dbUp || state.deleted.length > 0;
+    $("b-backup").title = state.deleted.length ? "Restore first: a new dump would no longer contain the deleted order" : "";
+    $("b-heal").disabled = !state.incidents.size && !state.spike;
+    $("b-auto").textContent = auto.on ? "Pause" : "Play";
+    $("b-auto").setAttribute("aria-pressed", String(auto.on));
+  }
+  FAULTS.forEach((f) => $("fb-" + f.id).addEventListener("click", manual(() => (f.broken() ? f.fix() : f.brk()))));
+  $("b-chaos").addEventListener("click", manual(randomFault));
+  $("b-heal").addEventListener("click", manual(healAll));
+  $("b-backup").addEventListener("click", manual(opBackup));
+  function toggleAuto() {
+    auto.on = !auto.on;
+    if (auto.on) {
+      if (auto.dirty) { auto.restart = true; auto.dirty = false; }
+      if (auto.resume) { const r = auto.resume; auto.resume = null; r(); }
+    }
+    refreshButtons();
+  }
+  $("b-auto").addEventListener("click", toggleAuto);
+  document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => {
+    SIM.speed = Number(b.dataset.speed);
+    document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+  $("rate").addEventListener("input", (e) => { state.rate = Number(e.target.value); $("rate-out").textContent = state.rate + " req/s"; });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (e.key === " ") {
+      if (tag === "BUTTON" || tag === "INPUT") return;
+      e.preventDefault(); toggleAuto(); return;
+    }
+    if (tag === "INPUT" && /^Arrow/.test(e.key)) return;
+    const k = e.key.toLowerCase();
+    let btn = null;
+    if (/^[1-6]$/.test(k)) btn = $("fb-" + FAULTS[Number(k) - 1].id);
+    else if (k === "x") btn = $("b-chaos");
+    else if (k === "r") btn = $("b-heal");
+    else if (k === "b") btn = $("b-backup");
+    if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+  });
+
+  // ---------- 3D scene ----------
+  function buildScene() {
+    const wrap = $("stage");
+    // Pixel ratio is capped at 1.5 and lowered at runtime if frames get slow (see adapt()).
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const renderer = new THREE.WebGLRenderer({ antialias: pixelRatio < 1.25, powerPreference: "high-performance" });
+    renderer.setPixelRatio(pixelRatio);
+    wrap.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const tmpColor = new THREE.Color();
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    function canvasTex(w, h, paint) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      paint(c.getContext("2d"), w, h);
+      return new THREE.CanvasTexture(c);
+    }
+    scene.background = canvasTex(2, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, "#04080f"); gr.addColorStop(0.5, "#0a1424"); gr.addColorStop(1, "#08101c");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    const radial = (rgba) => canvasTex(128, 128, (g) => {
+      const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      r.addColorStop(0, rgba); r.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    });
+    const dotTex = canvasTex(64, 64, (g) => {
+      const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.3, "rgba(255,255,255,.6)"); r.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    });
+
+    scene.add(new THREE.HemisphereLight(0xcfdcff, 0x0b121d, 0.85));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.6);
+    dl.position.set(6, 12, 8);
+    scene.add(dl);
+    const grid = new THREE.GridHelper(60, 60, 0x1d2c44, 0x111b2b);
+    grid.position.y = -0.01;
+    scene.add(grid);
+    const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(30, 16).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: radial("rgba(63,193,176,0.30)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    floorGlow.position.set(-1, 0.004, 0.8);
+    scene.add(floorGlow);
+    const alarmGlow = new THREE.Mesh(new THREE.PlaneGeometry(30, 16).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: radial("rgba(255,70,90,0.45)"), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    alarmGlow.position.set(-1, 0.006, 0.8);
+    scene.add(alarmGlow);
+
+    const POS = {
+      host: V(-10.5, 0, 0), proxy: V(-5.5, 0, 0), api: V(-0.5, 0, 0), db: V(4.5, 0, 0),
+      pgdata: V(4.5, 0, 3.6), secret: V(1.8, 0, 3.6), backup: V(8.8, 0, 3.6), restore: V(8.8, 0, 0),
+      registry: V(-0.5, 5.2, -4.6)
+    };
+    const H = 1.2;
+    const HOP = { host: V(-9.4, H, 0), proxy: V(-5.5, H, 0), api: V(-0.5, H, 0), db: V(4.5, H, 0),
+      pgdata: V(4.5, 0.55, 3.6), backup: V(8.8, 0.55, 3.6), restore: V(8.8, 0.8, 0) };
+    const TOP = { proxy: V(-5.5, 1.4, 0), api: V(-0.5, 1.9, 0), db: V(4.5, 1.7, 0), pgdata: V(4.5, 1.0, 3.6), backup: V(8.8, 0.6, 3.6) };
+
+    const zones = [];
+    function zone(x0, x1, z0, z1, y, color) {
+      const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08, depthWrite: false }));
+      m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.7 }));
+      e.position.copy(m.position);
+      scene.add(m, e);
+      zones.push(m);
+    }
+    zone(-7.8, 1.4, -2.1, 2.1, 0.02, COLORS.teal);
+    zone(-2.4, 6.6, -2.5, 2.5, 0.01, COLORS.amber);
+
+    const pulses = {};
+    function boxNode(key, w, h, d, edgeColor) {
+      const g = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({ color: COLORS.node, roughness: 0.55, metalness: 0.15, emissive: 0x000000 });
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(POS[key].x, h / 2 + 0.05, POS[key].z);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: edgeColor }));
+      m.add(e);
+      scene.add(m);
+      pulses[key] = { mesh: m, v: 0 };
+      return { mesh: m, mat, edge: e.material };
+    }
+    function drum(key, r, h, color, layers) {
+      const grp = new THREE.Group();
+      const parts = [];
+      for (let i = 0; i < layers; i++) {
+        const mat = new THREE.MeshStandardMaterial({ color: COLORS.node, roughness: 0.5, metalness: 0.2, emissive: 0x000000 });
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40), mat);
+        c.position.y = h / 2 + 0.05 + i * (h + 0.08);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(c.geometry, 30), new THREE.LineBasicMaterial({ color }));
+        c.add(e);
+        grp.add(c);
+        parts.push({ mesh: c, mat, edge: e.material, baseY: c.position.y });
+      }
+      grp.position.set(POS[key].x, 0, POS[key].z);
+      scene.add(grp);
+      pulses[key] = { mesh: grp, v: 0 };
+      return { grp, parts };
+    }
+    function ring(key, r) {
+      const g = new THREE.RingGeometry(r, r + 0.14, 56);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: COLORS.teal, side: THREE.DoubleSide }));
+      m.position.set(POS[key].x, 0.05, POS[key].z);
+      const wave = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.07, 56).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: COLORS.teal, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false }));
+      wave.position.set(POS[key].x, 0.04, POS[key].z);
+      scene.add(m, wave);
+      return { m, wave, phase: Math.random() };
+    }
+
+    // laptop
+    boxNode("host", 2.0, 0.12, 1.4, COLORS.edge);
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 0.08), new THREE.MeshStandardMaterial({ color: 0x24344f, emissive: 0x0f2a36 }));
+    screen.position.set(POS.host.x, 0.8, POS.host.z - 0.66);
+    screen.rotation.x = -0.18;
+    screen.add(new THREE.LineSegments(new THREE.EdgesGeometry(screen.geometry), new THREE.LineBasicMaterial({ color: COLORS.edge })));
+    scene.add(screen);
+
+    const proxy = boxNode("proxy", 1.7, 1.25, 1.7, COLORS.teal);
+    const api = boxNode("api", 2.0, 1.6, 2.0, COLORS.teal);
+    const db = drum("db", 1.05, 0.48, COLORS.amber, 3);
+    const pgdata = drum("pgdata", 0.75, 0.32, COLORS.amber, 2);
+    drum("secret", 0.42, 0.28, COLORS.edge, 1);
+    const backup = drum("backup", 0.6, 0.34, COLORS.aux, 1);
+    const restoreBox = boxNode("restore", 1.3, 0.9, 1.3, COLORS.aux);
+    restoreBox.mesh.visible = false;
+    const rings = { proxy: ring("proxy", 1.35), api: ring("api", 1.55), db: ring("db", 1.4) };
+
+    // red beacons above failed components
+    const beacons = {};
+    for (const k of ["proxy", "api", "db"]) {
+      const l = new THREE.PointLight(COLORS.bad, 0, 7, 2);
+      l.position.copy(TOP[k]).add(V(0, 1.2, 0.6));
+      scene.add(l);
+      beacons[k] = l;
+    }
+
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.25), new THREE.MeshStandardMaterial({ color: IMAGES.P.color, emissive: IMAGES.P.color, emissiveIntensity: 0.5 }));
+    plate.position.set(POS.api.x, 1.78, POS.api.z);
+    api.mesh.attach(plate);
+
+    const reg = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), new THREE.MeshStandardMaterial({ color: 0x223452, roughness: 0.4, metalness: 0.3, emissive: 0x0a1830 }));
+    reg.add(new THREE.LineSegments(new THREE.EdgesGeometry(reg.geometry), new THREE.LineBasicMaterial({ color: COLORS.edge })));
+    reg.position.copy(POS.registry);
+    scene.add(reg);
+    const tokenPos = { P: V(-2.4, 5.2, -4.6), D: V(1.4, 5.2, -4.6) };
+    const tokens = {};
+    Object.keys(tokenPos).forEach((k) => {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.75), new THREE.MeshStandardMaterial({ color: IMAGES[k].color, emissive: IMAGES[k].color, emissiveIntensity: 0.22 }));
+      t.position.copy(tokenPos[k]);
+      scene.add(t);
+      tokens[k] = t;
+    });
+
+    function line(points, color, dashed) {
+      const g = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = dashed ? new THREE.LineDashedMaterial({ color, dashSize: 0.3, gapSize: 0.2 }) : new THREE.LineBasicMaterial({ color, transparent: true });
+      const l = new THREE.Line(g, mat);
+      if (dashed) l.computeLineDistances();
+      scene.add(l);
+      return l;
+    }
+    line([HOP.host, V(POS.proxy.x - 0.85, H, 0)], COLORS.edge, true);
+    const linkPA = line([V(POS.proxy.x + 0.85, H, 0), V(POS.api.x - 1.0, H, 0)], COLORS.teal);
+    const linkAD = line([V(POS.api.x + 1.0, H, 0), V(POS.db.x - 1.05, H, 0)], COLORS.amber);
+    line([V(POS.db.x, 0.1, 1.05), V(POS.pgdata.x, 0.1, POS.pgdata.z - 0.75)], COLORS.amber, true);
+    line([V(POS.secret.x, 0.1, POS.secret.z - 0.42), V(POS.api.x + 0.6, 0.1, 1.0)], COLORS.edge, true);
+    line([V(POS.secret.x + 0.42, 0.1, POS.secret.z), V(POS.db.x - 0.8, 0.1, 0.8)], COLORS.edge, true);
+    line([V(POS.pgdata.x + 0.75, 0.2, POS.pgdata.z), V(POS.backup.x - 0.6, 0.2, POS.backup.z)], COLORS.dim, true);
+    line([POS.registry.clone().add(V(0, -0.85, 0)), V(POS.api.x, 2.0, -0.6)], COLORS.dim, true);
+
+    // ---------- particles: sparks, smoke, commits (one pool) and ambient dust ----------
+    function makePoints(n, size, opacity) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) pos[i * 3 + 1] = -100;
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dotTex, vertexColors: true, transparent: true, opacity,
+        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false }));
+      pts.frustumCulled = false;
+      scene.add(pts);
+      return { pts, pos, col, geo };
+    }
+    const FX_N = 900;
+    const fxPts = makePoints(FX_N, 9, 1);
+    const fxP = Array.from({ length: FX_N }, () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, r: 0, gr: 0, b: 0, drag: 0 }));
+    let fxCursor = 0;
+    function emit(x, y, z, vx, vy, vz, life, hex, g, drag) {
+      const p = fxP[fxCursor]; fxCursor = (fxCursor + 1) % FX_N;
+      tmpColor.setHex(hex);
+      Object.assign(p, { x, y, z, vx, vy, vz, life, max: life, g, drag: drag || 0, r: tmpColor.r, gr: tmpColor.g, b: tmpColor.b });
+      fxAlive++;
+    }
+    let fxAlive = 0;
+    function updateFx(dt) {
+      if (fxAlive === 0) return; // nothing alive, buffers already cleared
+      const { pos, col, geo } = fxPts;
+      let alive = 0;
+      for (let i = 0; i < FX_N; i++) {
+        const p = fxP[i];
+        const j = i * 3;
+        if (p.life <= 0) { if (pos[j + 1] !== -100) { pos[j + 1] = -100; col[j] = col[j + 1] = col[j + 2] = 0; } continue; }
+        alive++;
+        p.life -= dt;
+        const k = 1 - p.drag * dt;
+        p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.y < 0.05 && p.vy < 0) { p.y = 0.05; p.vy *= -0.35; p.vx *= 0.6; p.vz *= 0.6; }
+        const a = Math.max(p.life / p.max, 0);
+        pos[j] = p.x; pos[j + 1] = p.y; pos[j + 2] = p.z;
+        col[j] = p.r * a; col[j + 1] = p.gr * a; col[j + 2] = p.b * a;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+      fxAlive = alive;
+    }
+    function burst(key, hex, n) {
+      const c = TOP[key] || HOP[key];
+      if (!c) return;
+      for (let i = 0; i < (n || 40); i++) {
+        const a = Math.random() * Math.PI * 2, s = rnd(1.8, 4.6);
+        emit(c.x, c.y, c.z, Math.cos(a) * s, rnd(1.5, 5), Math.sin(a) * s, rnd(0.6, 1.2), hex, 7, 0.6);
+      }
+    }
+    const DUST_N = 160;
+    const dust = makePoints(DUST_N, 3.2, 0.9);
+    const dustV = [];
+    for (let i = 0; i < DUST_N; i++) {
+      dust.pos[i * 3] = rnd(-13, 11); dust.pos[i * 3 + 1] = rnd(0, 7); dust.pos[i * 3 + 2] = rnd(-5, 6);
+      const b = rnd(0.25, 0.6);
+      dust.col[i * 3] = 0.25 * b; dust.col[i * 3 + 1] = 0.55 * b; dust.col[i * 3 + 2] = 0.75 * b;
+      dustV.push(rnd(0.05, 0.22));
+    }
+    function updateDust(dt, t) {
+      for (let i = 0; i < DUST_N; i++) {
+        const j = i * 3;
+        dust.pos[j + 1] += dustV[i] * dt;
+        dust.pos[j] += Math.sin(t * 0.3 + i) * 0.04 * dt;
+        if (dust.pos[j + 1] > 7) dust.pos[j + 1] = 0;
+      }
+      dust.geo.attributes.position.needsUpdate = true;
+    }
+
+    // ---------- labels ----------
+    const labels = [];
+    function label(pos, html, cls) {
+      const el = document.createElement("div");
+      el.className = "lbl" + (cls ? " " + cls : "");
+      el.innerHTML = html;
+      $("labels").appendChild(el);
+      const item = { pos, el, anchor: cls && cls.startsWith("net") ? "translate(-50%,0)" : "translate(-50%,-100%)", html };
+      labels.push(item);
+      return item;
+    }
+    const pill = (text, kind) => `<b class="pill ${kind}">${text}</b>`;
+    label(V(POS.host.x, 1.75, 0), "Client<small>127.0.0.1:8080</small>");
+    const proxyLabel = label(V(POS.proxy.x, 1.7, 0), "");
+    const apiLabel = label(V(POS.api.x, 2.25, 0), "");
+    const dbLabel = label(V(POS.db.x, 2.1, 0), "");
+    label(V(POS.pgdata.x, 1.1, POS.pgdata.z), "pgdata volume<small>ledger of record</small>");
+    label(V(POS.secret.x, 0.8, POS.secret.z), "secret<small>0440 · 70:20001</small>");
+    label(V(POS.backup.x, 0.95, POS.backup.z), "backup .dump<small>sha256 verified</small>");
+    const restoreLabel = label(V(POS.restore.x, 1.45, POS.restore.z), "restore-check<small>--network none</small>");
+    label(V(POS.registry.x, 6.35, POS.registry.z), "GHCR<small>deploy by digest</small>");
+    label(V(tokenPos.P.x, 5.75, tokenPos.P.z), "P<small>63c40d28…</small>");
+    label(V(tokenPos.D.x, 5.75, tokenPos.D.z), "D<small>3507d39b…</small>");
+    label(V(-7.3, 0.05, 2.1), "edge network", "net edge");
+    label(V(5.9, 0.05, 2.5), "data network · internal", "net data");
+    restoreLabel.el.style.display = "none";
+    function setLabel(item, html) { if (item.html !== html) { item.html = html; item.el.innerHTML = html; } }
+
+    // ---------- camera: fixed orthographic, fitted to the scene ----------
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const center = V(-0.6, 1.6, 0.2);
+    const baseOff = V(-3.5, 15, 19);
+    const BOUNDS = [V(-11.8, 0, -1.2), V(-11.8, 2.2, 1.0), V(10.2, 0, 4.6), V(10.2, 1.6, -1.0), V(-3.4, 6.9, -4.6), V(2.6, 6.9, -4.6), V(-8, 0, 2.6), V(7, 0, 4.8)];
+    const cam = { shake: 0, cx: 0, cy: 0, bw: 1, bh: 1 };
+    const pv = V(0, 0, 0);
+    camera.position.copy(center).add(baseOff);
+    camera.lookAt(center);
+    camera.updateMatrixWorld();
+    let W = 1, Hh = 1;
+    let composer = null, bloom = null, glowOn = false;
+    try {
+      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+        composer = new THREE.EffectComposer(renderer);
+        composer.addPass(new THREE.RenderPass(scene, camera));
+        bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.4, 0.32);
+        // Blur at half the usual resolution: a glow is soft anyway, and this is the most expensive pass.
+        const bloomSetSize = bloom.setSize.bind(bloom);
+        bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(h / 2)));
+        composer.addPass(bloom);
+      }
+    } catch (e) { composer = null; }
+
+    function resize() {
+      W = wrap.clientWidth; Hh = Math.max(wrap.clientHeight, 1);
+      renderer.setSize(W, Hh);
+      if (composer) composer.setSize(W, Hh);
+      fit();
+    }
+    // Drop resolution in steps when the average frame interval stays above ~22 ms (GPU-bound).
+    let slowAvg = 16;
+    function adapt(dtMs) {
+      slowAvg += (Math.min(dtMs, 40) - slowAvg) * 0.05; // clamp: a tab switch is not a slow GPU
+      if (slowAvg > 22 && pixelRatio > 0.75) {
+        pixelRatio = Math.max(0.75, pixelRatio - 0.25);
+        renderer.setPixelRatio(pixelRatio);
+        if (composer) composer.setPixelRatio(pixelRatio);
+        resize();
+        slowAvg = 16;
+      }
+    }
+    new ResizeObserver(resize).observe(wrap);
+    resize();
+
+    // Frustum is computed once per resize; only the impact shake changes it per frame.
+    function fit() {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of BOUNDS) {
+        pv.copy(p).applyMatrix4(camera.matrixWorldInverse);
+        minX = Math.min(minX, pv.x); maxX = Math.max(maxX, pv.x);
+        minY = Math.min(minY, pv.y); maxY = Math.max(maxY, pv.y);
+      }
+      let bw = (maxX - minX) * 1.06, bh = (maxY - minY) * 1.14;
+      if (bw / bh > W / Hh) bh = bw / (W / Hh); else bw = bh * (W / Hh);
+      Object.assign(cam, { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, bw, bh });
+      cam.dirty = true;
+    }
+
+    function updateCamera(t, dt) {
+      if (cam.shake <= 0 && !cam.dirty) return;
+      cam.dirty = cam.shake > 0;
+      let cx = cam.cx, cy = cam.cy;
+      const bw = cam.bw, bh = cam.bh;
+      if (cam.shake > 0) {
+        cx += (Math.random() - 0.5) * cam.shake; cy += (Math.random() - 0.5) * cam.shake;
+        cam.shake = Math.max(0, cam.shake - dt * 1.6);
+      }
+      camera.left = cx - bw / 2; camera.right = cx + bw / 2;
+      camera.top = cy + bh / 2; camera.bottom = cy - bh / 2;
+      camera.updateProjectionMatrix();
+    }
+
+    // ---------- request packets (instanced) ----------
+    const POOL = 2400;
+    const packets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), POOL);
+    packets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    packets.frustumCulled = false;
+    const dummy = new THREE.Object3D();
+    const pool = [];
+    for (let i = 0; i < POOL; i++) {
+      pool.push({ active: false });
+      dummy.position.set(0, -50, 0); dummy.scale.setScalar(0); dummy.updateMatrix();
+      packets.setMatrixAt(i, dummy.matrix);
+      packets.setColorAt(i, tmpColor.setHex(COLORS.teal));
+    }
+    scene.add(packets);
+    const free = [...Array(POOL).keys()].reverse();
+    const SEG = 0.2; // sim seconds per hop
+    let colorDirty = false;
+    let highWater = 0; // pool indices >= highWater are all inactive
+
+    function spawn(p) {
+      const i = free.pop();
+      if (i === undefined) return false;
+      Object.assign(pool[i], p, { active: true, t: 0 });
+      if (i >= highWater) highWater = i + 1;
+      packets.setColorAt(i, tmpColor.setHex(p.color));
+      colorDirty = true;
+      return true;
+    }
+    function setColor(i, hex) { pool[i].color = hex; packets.setColorAt(i, tmpColor.setHex(hex)); colorDirty = true; }
+
+    // request: forward hops host→proxy→api→db, decisions on arrival
+    function spawnRequest() {
+      const jitter = (Math.random() - 0.5) * 0.5;
+      if (spawn({ kind: "req", from: "host", to: "proxy", trail: ["host"], back: false, color: COLORS.teal, z: jitter, dur: SEG * (0.85 + Math.random() * 0.3) })) bucket().sent++;
+    }
+    function turnBack(i, colorHex) {
+      const p = pool[i];
+      p.back = true;
+      p.path = p.trail.slice().reverse();
+      p.step = 0;
+      p.from = p.path[0]; p.to = p.path[1];
+      setColor(i, colorHex);
+    }
+    function arrive(i) {
+      const p = pool[i];
+      if (p.kind === "aux") return finish(i);
+      if (p.back) {
+        p.step++;
+        if (p.step >= p.path.length - 1) {
+          const b = bucket();
+          if (p.result === "ok") b.ok++; else if (p.result === "e503") b.e503++; else b.e502++;
+          return finish(i);
+        }
+        p.from = p.path[p.step]; p.to = p.path[p.step + 1];
+        p.t = 0;
+        return;
+      }
+      const at = p.to;
+      p.trail.push(at);
+      if (pulses[at]) pulses[at].v = 1;
+      if (at === "proxy") {
+        if (state.proxyDown || state.proxyPort !== 8000) {
+          p.result = "e502"; turnBack(i, COLORS.bad);
+          if (Math.random() < 0.08) emit(HOP.proxy.x + 0.9, H, p.z, rnd(-0.5, 0.5), rnd(1, 2.5), rnd(-0.8, 0.8), 0.5, COLORS.bad, 6);
+        } else { p.from = "proxy"; p.to = "api"; }
+      } else if (at === "api") {
+        if (state.apiDown || state.apiCrashed) { p.result = "e502"; turnBack(i, COLORS.bad); }
+        else if (!state.dbUp) { p.result = "e503"; turnBack(i, COLORS.amber); }
+        else { p.from = "api"; p.to = "db"; }
+      } else if (at === "db") {
+        state.lastN++; state.rows++;
+        state.recent.unshift({ n: state.lastN, image: state.image });
+        if (state.recent.length > 40) state.recent.pop();
+        p.result = "ok";
+        turnBack(i, COLORS.ok);
+        if (Math.random() < 0.15) emit(HOP.db.x + rnd(-0.4, 0.4), 1.7, rnd(-0.4, 0.4), rnd(-0.3, 0.3), rnd(1.2, 2), rnd(-0.3, 0.3), 0.8, COLORS.ok, 1.5);
+      }
+      p.t = 0;
+    }
+    function finish(i) {
+      pool[i].active = false;
+      dummy.position.set(0, -50, 0); dummy.scale.setScalar(0); dummy.updateMatrix();
+      packets.setMatrixAt(i, dummy.matrix);
+      free.push(i);
+    }
+    const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+
+    function stream(fromKey, toKey, n, dur) {
+      for (let k = 0; k < n; k++) {
+        const delay = (k / Math.max(n, 1)) * dur * 0.7;
+        simWait(delay).then(() => spawn({ kind: "aux", from: fromKey, to: toKey, color: COLORS.aux, z: (Math.random() - 0.5) * 0.4, dur: dur * 0.5 }));
+      }
+    }
+    function flyToken(k) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.75), new THREE.MeshStandardMaterial({ color: IMAGES[k].color, emissive: IMAGES[k].color, emissiveIntensity: 0.9 }));
+      scene.add(t);
+      const a = tokenPos[k], b = V(POS.api.x, 1.78, POS.api.z);
+      return tween(1.0, (e) => {
+        t.position.lerpVectors(a, b, e);
+        t.position.y += Math.sin(e * Math.PI) * 1.2;
+        t.rotation.y = e * Math.PI * 2;
+        if (Math.random() < 0.5) emit(t.position.x, t.position.y, t.position.z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), 0.5, IMAGES[k].color, 0);
+      }).then(() => { scene.remove(t); t.geometry.dispose(); t.material.dispose(); });
+    }
+    function showRestoreCheck(v) { restoreBox.mesh.visible = v; restoreLabel.el.style.display = v ? "" : "none"; if (v) burst("restore", COLORS.aux, 20); return simWait(0.3); }
+    TOP.restore = V(POS.restore.x, 1.0, POS.restore.z);
+    function shake(a) { if (!reduceMotion) cam.shake = Math.max(cam.shake, a); }
+
+    function sync(t) {
+      const img = IMAGES[state.image];
+      const apiOff = state.apiDown || state.apiCrashed;
+      plate.material.color.setHex(apiOff ? COLORS.dim : img.color);
+      plate.material.emissive.setHex(apiOff ? 0x000000 : img.color);
+      api.edge.color.setHex(state.apiCrashed ? COLORS.bad : state.apiDown ? COLORS.dim : state.image === "D" ? COLORS.violet : COLORS.teal);
+      api.mat.color.setHex(state.apiCrashed ? 0x10161f : COLORS.node);
+      proxy.edge.color.setHex(state.proxyDown ? COLORS.dim : state.proxyPort !== 8000 ? COLORS.bad : COLORS.teal);
+      db.parts.forEach((m) => { m.edge.color.setHex(state.dbUp ? COLORS.amber : COLORS.dim); m.mat.color.setHex(state.dbUp ? COLORS.node : 0x121a26); });
+      const paBad = state.proxyPort !== 8000 || state.proxyDown;
+      linkPA.material.color.setHex(paBad ? COLORS.bad : COLORS.teal);
+      linkPA.material.opacity = paBad && Math.random() < 0.25 ? 0.15 : 1;
+      linkAD.material.color.setHex(state.dbUp ? COLORS.amber : COLORS.dim);
+
+      const broken = { proxy: state.proxyPort !== 8000, api: state.apiCrashed, db: !state.dbUp };
+      const ringColor = { proxy: state.proxyDown ? COLORS.dim : broken.proxy ? COLORS.bad : COLORS.teal,
+        api: state.apiCrashed ? COLORS.bad : state.apiDown ? COLORS.dim : !state.dbUp ? COLORS.amber : state.image === "D" ? COLORS.violet : COLORS.teal,
+        db: state.dbUp ? COLORS.teal : COLORS.bad };
+      for (const k of Object.keys(rings)) {
+        const r = rings[k];
+        const bad = broken[k];
+        r.m.material.color.setHex(bad && Math.floor(t * 6) % 2 === 0 ? 0x5a1a24 : ringColor[k]);
+        // heartbeat wave: slow and calm when healthy, fast when failing
+        r.phase = (r.phase + (bad ? 1.6 : 0.45) * 0.016) % 1;
+        const s = 1 + r.phase * (bad ? 0.9 : 0.55);
+        r.wave.scale.set(s, 1, s);
+        r.wave.material.opacity = (1 - r.phase) * (bad ? 0.9 : 0.45);
+        r.wave.material.color.setHex(ringColor[k]);
+        beacons[k].intensity = bad ? 2.2 + Math.sin(t * 9) * 1.4 : Math.max(0, beacons[k].intensity - 0.1);
+      }
+      const anyBad = state.incidents.size > 0;
+      alarmGlow.material.opacity += ((anyBad ? 0.55 + Math.sin(t * 4) * 0.25 : 0) - alarmGlow.material.opacity) * 0.08;
+      floorGlow.material.opacity = 0.75 + Math.sin(t * 0.8) * 0.25;
+      zones.forEach((z, i) => { z.material.opacity = 0.07 + Math.sin(t * 0.9 + i * 1.7) * 0.03; });
+
+      // api tilts when killed; candidate plate glows violet
+      api.mesh.rotation.z += ((state.apiCrashed ? 0.16 : 0) - api.mesh.rotation.z) * 0.08;
+      api.mesh.position.y += ((state.apiCrashed ? 0.65 : 0.85) - api.mesh.position.y) * 0.08;
+      // db layers separate slightly when stopped
+      db.parts.forEach((m, i) => { const target = m.baseY + (state.dbUp ? 0 : i * 0.12); m.mesh.position.y += (target - m.mesh.position.y) * 0.08; });
+      const growth = 1 + Math.min(Math.log10(1 + state.rows / 200) * 0.35, 0.9);
+      pgdata.grp.scale.set(1, growth, 1);
+      tokens.P.position.y = tokenPos.P.y + Math.sin(t * 1.4) * 0.12;
+      tokens.D.position.y = tokenPos.D.y + Math.sin(t * 1.4 + 1.5) * 0.12;
+      tokens.P.rotation.y += 0.01; tokens.D.rotation.y += 0.01;
+
+      setLabel(proxyLabel, `proxy · nginx ${state.proxyDown ? pill("RECREATE", "warn") : broken.proxy ? pill("502", "bad") : pill("UP", "ok")}<small>UID 101 · read-only</small>`);
+      setLabel(apiLabel, `delivery-api :8000 ${state.apiCrashed ? pill("EXIT 137", "bad") : state.apiDown ? pill("RECREATE", "warn") : !state.dbUp ? pill("NOT READY", "warn") : state.image === "D" ? pill("D", "cand") : pill("READY", "ok")}<small>UID 10001 · ${state.image} · git ${img.sha}</small>`);
+      setLabel(dbLabel, `postgres :5432 ${state.dbUp ? pill("UP", "ok") : pill("STOPPED", "bad")}<small>UID 70 · private</small>`);
+      return broken;
+    }
+
+    let realT = 0;
+    function step(simDt, dt) {
+      realT += dt;
+      let hw = 0;
+      for (let i = 0; i < highWater; i++) {
+        const p = pool[i];
+        if (!p.active) continue;
+        hw = i + 1;
+        p.t += simDt / p.dur;
+        if (p.t >= 1) { p.t = 1; arrive(i); if (!pool[i].active) continue; }
+        const q = pool[i];
+        tmpA.copy(HOP[q.from]); tmpB.copy(HOP[q.to]);
+        dummy.position.lerpVectors(tmpA, tmpB, Math.min(q.t, 1));
+        dummy.position.z += q.z || 0;
+        dummy.position.y += (q.back ? -0.22 : 0.22) + (q.kind === "aux" ? Math.sin(q.t * Math.PI) * 0.6 : 0);
+        dummy.scale.setScalar(q.kind === "aux" ? 1.3 : 1 + Math.sin(q.t * Math.PI) * 0.25);
+        dummy.updateMatrix();
+        packets.setMatrixAt(i, dummy.matrix);
+      }
+      highWater = hw;
+      packets.count = Math.max(highWater, 1);
+      packets.instanceMatrix.updateRange.count = packets.count * 16;
+      packets.instanceMatrix.needsUpdate = true;
+      if (colorDirty) { packets.instanceColor.updateRange.count = packets.count * 3; packets.instanceColor.needsUpdate = true; colorDirty = false; }
+      for (const k of Object.keys(pulses)) {
+        const pu = pulses[k];
+        if (pu.v > 0) pu.v = Math.max(0, pu.v - simDt * 6);
+        if (k === "pgdata") continue; // its height encodes the number of rows (see sync)
+        const s = 1 + pu.v * 0.05;
+        pu.mesh.scale.set(s, s, s);
+      }
+      if (!reduceMotion) reg.rotation.y += simDt * 0.5;
+      const broken = sync(realT);
+      // smoke and embers from failed components
+      for (const k of ["proxy", "api", "db"]) {
+        if (!broken[k] || Math.random() > simDt * 22) continue;
+        const c = TOP[k];
+        const ember = Math.random() < 0.3;
+        emit(c.x + rnd(-0.6, 0.6), c.y, c.z + rnd(-0.6, 0.6), rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15), rnd(1.2, 2), ember ? COLORS.bad : COLORS.smoke, -0.15);
+      }
+      if (state.spike && Math.random() < simDt * 30) emit(HOP.host.x + 0.6, H + 0.3, rnd(-0.4, 0.4), rnd(0.5, 1.5), rnd(0.3, 1), rnd(-0.3, 0.3), 0.6, COLORS.amber, 0);
+      updateFx(simDt);
+      if (!reduceMotion) updateDust(dt, realT);
+    }
+
+    function render(dt) {
+      updateCamera(realT, dt);
+      if (composer && glowOn) composer.render(dt); else renderer.render(scene, camera);
+      for (const l of labels) {
+        if (l.el.style.display === "none") continue;
+        pv.copy(l.pos).project(camera);
+        const x = Math.round((pv.x + 1) / 2 * W), y = Math.round((1 - pv.y) / 2 * Hh);
+        if (x === l.x && y === l.y) continue;
+        l.x = x; l.y = y;
+        l.el.style.transform = `translate3d(${x}px,${y}px,0) ${l.anchor}`;
+      }
+    }
+    const setGlow = (v) => { glowOn = v && !!composer; return glowOn; };
+    return { adapt, step, render, spawnRequest, stream, flyToken, burst, shake, showRestoreCheck, setGlow, hasGlow: !!composer };
+  }
+
+  if (window.THREE) {
+    try { fx = buildScene(); } catch (e) { console.error(e); fx = null; }
+  }
+  if (!fx) {
+    const f = document.createElement("div");
+    f.className = "fallback";
+    f.textContent = "The 3D view needs WebGL and three.js. Controls, metrics and the log still work.";
+    $("stage").appendChild(f);
+    $("b-glow").disabled = true;
+  } else {
+    if (!fx.hasGlow) $("b-glow").disabled = true;
+    $("b-glow").addEventListener("click", (e) => { e.currentTarget.setAttribute("aria-pressed", String(fx.setGlow(e.currentTarget.getAttribute("aria-pressed") !== "true"))); });
+  }
+
+  // Without WebGL, requests are resolved instantly so metrics still move.
+  function spawnRequest() {
+    if (fx) return fx.spawnRequest();
+    const b = bucket();
+    b.sent++;
+    if (state.proxyDown || state.proxyPort !== 8000 || state.apiDown || state.apiCrashed) b.e502++;
+    else if (!state.dbUp) b.e503++;
+    else { b.ok++; state.lastN++; state.rows++; state.recent.unshift({ n: state.lastN, image: state.image }); if (state.recent.length > 40) state.recent.pop(); }
+  }
+
+  // ---------- panel rendering ----------
+  const chart = $("chart");
+  const ctx = chart.getContext("2d");
+  function drawChart() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = chart.clientWidth, h = chart.clientHeight;
+    if (chart.width !== Math.round(w * dpr)) { chart.width = Math.round(w * dpr); chart.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const now = Math.floor(SIM.t);
+    const N = 40;
+    const rows = [];
+    let max = 10;
+    for (let s = now - N; s < now; s++) {
+      const b = buckets.get(s) || { ok: 0, e502: 0, e503: 0 };
+      rows.push(b);
+      max = Math.max(max, b.ok + b.e502 + b.e503);
+    }
+    ctx.strokeStyle = "#1c2a40";
+    ctx.lineWidth = 1;
+    for (const f of [0.5, 1]) { const y = Math.round(h - 14 - (h - 18) * f) + 0.5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const bw = w / N;
+    rows.forEach((b, i) => {
+      let y = h - 14;
+      ctx.globalAlpha = 0.35 + 0.65 * (i / (N - 1));
+      for (const [val, col] of [[b.ok, "#3fc1b0"], [b.e503, "#f0a640"], [b.e502, "#ff6170"]]) {
+        if (!val) continue;
+        const bh = (h - 18) * (val / max);
+        ctx.fillStyle = col;
+        ctx.fillRect(i * bw + 1, y - bh, Math.max(bw - 2, 1), bh);
+        y -= bh;
+      }
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#8b9cb4";
+    ctx.font = "11px 'IBM Plex Mono', monospace";
+    ctx.fillText(String(max), 2, 11);
+    ctx.fillText("−40 s", 2, h - 2);
+    ctx.textAlign = "right";
+    ctx.fillText("now", w - 2, h - 2);
+    ctx.textAlign = "left";
+  }
+
+  let ledgerTop = 0;
+  function renderLedger() {
+    const tb = $("ledger");
+    if (ledgerDirty) { tb.innerHTML = ""; ledgerTop = 0; ledgerDirty = false; }
+    const fresh = state.recent.filter((r) => r.n > ledgerTop).slice(0, 7);
+    for (let i = fresh.length - 1; i >= 0; i--) {
+      const r = fresh[i];
+      const tr = document.createElement("tr");
+      tr.className = "new" + (r.image === "D" ? " d" : "");
+      tr.innerHTML = `<td>${r.n}</td><td>${ref(r.n)}</td><td class="r">${r.image}</td>`;
+      tb.prepend(tr);
+    }
+    if (fresh.length) ledgerTop = fresh[0].n;
+    while (tb.children.length > 7) tb.lastChild.remove();
+  }
+
+  function renderPanel() {
+    const now = Math.floor(SIM.t);
+    const last = buckets.get(now - 1) || { sent: 0, ok: 0 };
+    let sent10 = 0, err10 = 0, sent60 = 0, ok60 = 0;
+    for (let s = now - 60; s < now; s++) {
+      const b = buckets.get(s);
+      if (!b) continue;
+      const done = b.ok + b.e502 + b.e503;
+      sent60 += done; ok60 += b.ok;
+      if (s >= now - 10) { sent10 += done; err10 += b.e502 + b.e503; }
+    }
+    for (const k of buckets.keys()) if (k < now - 62) buckets.delete(k);
+    $("m-rps").textContent = last.sent;
+    $("m-cps").textContent = last.ok;
+    const pct = sent10 ? (100 * err10 / sent10) : 0;
+    $("m-err").textContent = pct.toFixed(pct > 0 && pct < 10 ? 1 : 0) + " %";
+    $("t-err").className = "tile" + (pct > 20 ? " bad" : pct > 0 ? " warn" : "");
+    $("m-rows").textContent = state.rows.toLocaleString("en-US");
+    const avail = sent60 ? 100 * ok60 / sent60 : 100;
+    $("m-avail").textContent = avail.toFixed(avail < 100 ? 1 : 0) + " %";
+    $("m-avail-bar").style.width = avail.toFixed(1) + "%";
+    $("m-avail-bar").style.background = avail < 90 ? "var(--bad)" : avail < 99.5 ? "var(--amber)" : "var(--teal)";
+    $("t-avail").className = "tile" + (avail < 90 ? " bad" : avail < 99.5 ? " warn" : "");
+    const open = state.incidents.size;
+    $("m-inc").textContent = `${open} open · ${state.mttr == null ? "—" : state.mttr.toFixed(1) + " s"}`;
+    $("t-inc").className = "tile" + (open ? " bad" : "");
+    const img = IMAGES[state.image];
+    $("m-image").textContent = `${img.label} · ${img.digest} · git ${img.sha}`;
+    $("t-image").className = "tile wide" + (state.image === "D" ? " cand" : "");
+    const h = $("health");
+    if (open) { h.textContent = `${open} open incident${open > 1 ? "s" : ""}`; h.className = "chip bad"; }
+    else if (state.spike) { h.textContent = "Under load"; h.className = "chip warn"; }
+    else { h.textContent = "Nominal"; h.className = "chip ok"; }
+    $("vignette").classList.toggle("on", open > 0);
+    $("clock").textContent = clock(SIM.t);
+    const bk = state.backup;
+    $("backup-info").textContent = `last dump ${clock(bk.at)} · ${bk.rows.toLocaleString("en-US")} orders · up to #${bk.lastN}`;
+    refreshButtons();
+    drawChart();
+  }
+
+  // ---------- main loop ----------
+  let last = performance.now(), acc = 0, panelAcc = 0, ledgerAcc = 0;
+  const MIN_FRAME_MS = 12; // 144 Hz screens render every 2nd vsync (~72 fps), 60 Hz screens every vsync
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < MIN_FRAME_MS) return;
+    if (fx) fx.adapt(now - last);
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const simDt = dt * SIM.speed;
+    SIM.t += simDt;
+    for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= SIM.t) { const t = timers[i]; timers.splice(i, 1); t.r(); }
+    for (let i = tweens.length - 1; i >= 0; i--) {
+      const tw = tweens[i];
+      const p = Math.min((SIM.t - tw.start) / tw.dur, 1);
+      tw.update(p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+      if (p >= 1) { tweens.splice(i, 1); tw.r(); }
+    }
+    acc += state.rate * (state.spike ? 5 : 1) * simDt;
+    while (acc >= 1) { spawnRequest(); acc -= 1; }
+    if (fx) { fx.step(simDt, dt); fx.render(dt); }
+    panelAcc += dt; ledgerAcc += dt;
+    if (panelAcc > 0.2) { panelAcc = 0; renderPanel(); }
+    if (ledgerAcc > 0.5) { ledgerAcc = 0; renderLedger(); }
+  }
+
+  refreshButtons();
+  renderPanel();
+  log("Nightly backup present: 1,240 orders, SHA-256 verified", "ok");
+  log("Healthy stack: proxy, delivery-api (P) and postgres. Only 127.0.0.1:8080 is published.", "ok");
+  if (!auto.on) log("Scenario paused (\"reduce motion\" preference). Press Play.", "warn");
+  requestAnimationFrame(frame);
+  autoLoop();
+})();
+</script>
+</body>
+</html>

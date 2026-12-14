@@ -1,0 +1,7 @@
+# 2026-12-02T17:11:15Z pre-migration inspection
+DRIVER    VOLUME NAME
+local     docker-delivery_course-secret
+local     docker-delivery_pgdata
+/delivery-api {"course.environment":"course-lab","course.lab":"TD03","org.opencontainers.image.revision":"41eb910ec55c20f76387060a22d84597e08be34d","org.opencontainers.image.source":"https://github.com/jojo2504/docker-workshops","org.opencontainers.image.title":"delivery-api","org.opencontainers.image.version":"0.2.0"}
+/postgres {"course.environment":"course-lab","course.lab":"TD03"}
+{"course.environment":"course-lab","course.lab":"TD03"}

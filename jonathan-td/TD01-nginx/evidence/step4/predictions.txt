@@ -1,0 +1,15 @@
+
+2026-11-03T17:41:35Z
+Before stop: ID stays the same; ps -a shows Exited; HTTP fails; image remains available.
+
+2026-11-03T17:41:35Z
+Before start: ID stays the same; ps -a shows Up; HTTP succeeds after startup; image remains available.
+
+2026-11-03T17:41:36Z
+Before second stop: ID stays the same; ps -a shows Exited; HTTP fails; image remains available.
+
+2026-11-03T17:41:37Z
+Before removal: container ID no longer resolves; ps -a has no td01-web entry; HTTP fails; image remains available.
+
+2026-11-03T17:41:37Z
+Before recreation: a new ID is assigned; ps -a shows Up; HTTP succeeds after startup; the same image remains available.

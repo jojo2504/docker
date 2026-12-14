@@ -1,0 +1,12 @@
+# remove only TD03 service containers 2026-12-02T17:08:59Z
+delivery-api
+delivery-api
+postgres
+postgres
+DRIVER    VOLUME NAME
+local     docker-delivery_course-secret
+local     docker-delivery_pgdata
+8876a7e3d90ae9f6a0f66b048c47c6f714c327ccdce145196c3c89cf0b589b54
+127.0.0.1:5432 - accepting connections
+be255a8fa498ef7eb4ac50ccf8fe73513117f49d5606359adf2a0dbd49dac66c
+/delivery-api health=healthy image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8

@@ -1,0 +1,13 @@
+# backup 2026-12-02T17:09:46Z
+backup=backups/td03.dump bytes=2735 table_data_entries=1 sha256=d4ba293bf21fa7bf265d5e08e459e8280ae4bb9910e775ca81dd3491e8cbee2f
+--- checks from TD03 step 4
+test -s: nonempty
+; Archive created at 2026-12-02 17:09:46 UTC
+;     dbname: delivery
+;     Format: CUSTOM
+216; 1259 16386 TABLE public items delivery
+215; 1259 16385 SEQUENCE public items_id_seq delivery
+3456; 0 0 SEQUENCE OWNED BY public items_id_seq delivery
+3449; 0 16386 TABLE DATA public items delivery
+3457; 0 0 SEQUENCE SET public items_id_seq delivery
+d4ba293bf21fa7bf265d5e08e459e8280ae4bb9910e775ca81dd3491e8cbee2f  backups/td03.dump

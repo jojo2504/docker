@@ -1,0 +1,10 @@
+# run by digest 2026-12-02T17:05:36Z
+config.image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 user=10001:10001
+healthz -> {"application":"delivery-api","status":"ok"}
+ [200]
+version -> {"application":"delivery-api","environment":"course-lab","git_sha":"41eb910ec55c20f76387060a22d84597e08be34d","version":"0.2.0"}
+ [200]
+readyz -> {"dependency":"postgres","status":"not_ready"}
+ [503]
+image revision label: 41eb910ec55c20f76387060a22d84597e08be34d
+git HEAD: 41eb910ec55c20f76387060a22d84597e08be34d

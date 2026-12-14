@@ -1,0 +1,11 @@
+PASS: liveness, readiness, and release-identity checks succeeded
+ok   proxy checked
+ok   delivery-api checked
+ok   postgres checked
+ok   API runs a registry digest
+ok   API process UID 10001
+ok   API can read the password file
+ok   postgres steady-state user 70
+ok   network segmentation checked
+PASS: runtime contract (isolation, secrets, limits, least privilege)
+[2026-12-02T17:32:38Z] initialised: current-image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 (revision 41eb910ec55c20f76387060a22d84597e08be34d)

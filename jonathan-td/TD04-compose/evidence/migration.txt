@@ -1,0 +1,9 @@
+# 2026-12-02T17:11:27Z migrate TD03 -> Compose (volumes kept)
+delivery-api
+delivery-api
+postgres
+postgres
+td03-private
+DRIVER    VOLUME NAME
+local     docker-delivery_course-secret
+local     docker-delivery_pgdata

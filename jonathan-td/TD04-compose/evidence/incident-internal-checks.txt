@@ -1,0 +1,20 @@
+# internal checks before repair 2026-12-02T17:12:42Z
+--- API from inside its own container (port 8000):
+{"dependency":"postgres","status":"ready"}
+
+--- API listening sockets (from /proc/net/tcp, hex 1F40=8000):
+0B00007F:81B5
+00000000:1F40
+--- postgres readiness:
+127.0.0.1:5432 - accepting connections
+--- from proxy container to delivery-api:8000 (correct port):
+{"application":"delivery-api","status":"ok"}
+
+--- from proxy container to delivery-api:8001 (configured port):
+wget: can't connect to remote host (172.20.0.2): Connection refused
+exit=1
+--- proxy own health:
+ok
+--- DNS from proxy:
+Non-authoritative answer:
+

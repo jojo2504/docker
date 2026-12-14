@@ -1,0 +1,9 @@
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# local state created when running TD scripts
+jonathan-td/*/code/secrets/
+jonathan-td/*/code/backups/

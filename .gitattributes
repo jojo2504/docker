@@ -1,0 +1,3 @@
+# Raw diffs are kept byte-for-byte.
+*.diff -whitespace
+jonathan-td/*/evidence/** -whitespace

@@ -1,0 +1,7 @@
+name=/td02-api user=10001:10001 image=delivery-api:41eb910ec55c20f76387060a22d84597e08be34d ports={"8000/tcp":[{"HostIp":"127.0.0.1","HostPort":"8080"}]} health=healthy
+8000/tcp -> 127.0.0.1:8080
+uid=10001(app) gid=10001(app) groups=10001(app)
+USER                PID                 PPID                COMMAND
+10001               104700              104674              /opt/venv/bin/python /opt/venv/bin/gunicorn --config gunicorn.conf.py wsgi:application
+10001               104785              104700              /opt/venv/bin/python /opt/venv/bin/gunicorn --config gunicorn.conf.py wsgi:application
+10001               104786              104700              /opt/venv/bin/python /opt/venv/bin/gunicorn --config gunicorn.conf.py wsgi:application

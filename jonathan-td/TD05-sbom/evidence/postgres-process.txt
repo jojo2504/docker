@@ -1,0 +1,12 @@
+USER                PID                 PPID                COMMAND
+70                  124228              124203              postgres
+70                  124279              124228              postgres: checkpointer
+70                  124280              124228              postgres: background writer
+70                  124282              124228              postgres: walwriter
+70                  124283              124228              postgres: autovacuum launcher
+70                  124284              124228              postgres: logical replication launcher
+CapEff:	0000000000000000
+NoNewPrivs:	1
+data volume writable
+touch: /etc/td05: Read-only file system
+root write exit=1

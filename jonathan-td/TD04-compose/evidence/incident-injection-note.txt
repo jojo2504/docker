@@ -1,0 +1,1 @@
+fault injected by me (self-injected, cause known in advance): wrong upstream port 8001 in nginx/nginx.conf, 2026-12-02T17:12:31Z

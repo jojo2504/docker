@@ -1,0 +1,10 @@
+# Effective build context (.dockerignore applied), BuildKit, 2026-12-02T17:00:30Z
+/ctx/.dockerignore
+/ctx/Dockerfile
+/ctx/app/__init__.py
+/ctx/app/config.py
+/ctx/app/database.py
+/ctx/app/logging_config.py
+/ctx/gunicorn.conf.py
+/ctx/requirements.txt
+/ctx/wsgi.py

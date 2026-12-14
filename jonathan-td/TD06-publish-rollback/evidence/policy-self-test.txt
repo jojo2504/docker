@@ -1,0 +1,8 @@
+self-test ok: 'privileged' rejected (REJECT delivery-api: privileged)
+self-test ok: 'public-proxy' rejected (REJECT proxy: must publish exactly one port on 127.0.0.1 ([{'mode': 'ingress', 'host_ip': '0.0.0.0', 'target': 8080, 'published': '8080', 'protocol': 'tcp'}]))
+self-test ok: 'docker-sock' rejected (REJECT proxy: mounts the Docker socket)
+self-test ok: 'writable-root' rejected (REJECT delivery-api: read_only root missing)
+self-test ok: 'password-env' rejected (REJECT delivery-api: password value in environment)
+self-test ok: 'db-port' rejected (REJECT postgres: publishes host ports [{'mode': 'ingress', 'target': 5432, 'published': '5432', 'protocol': 'tcp'}])
+self-test ok: 'root-user' rejected (REJECT Dockerfile: final USER missing or root)
+self-test ok: unmodified definitions pass

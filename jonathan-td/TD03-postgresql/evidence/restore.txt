@@ -1,0 +1,15 @@
+# restore test 2026-12-02T17:09:53Z
+working before: postgres_id=8876a7e3d90ae9f6a0f66b048c47c6f714c327ccdce145196c3c89cf0b589b54 started=2026-12-02T17:09:00.486509141Z
+td03.dump: OK
+restore_elapsed_seconds=0.12
+1|td03-sql-marker|2026-12-02 17:08:50.067713+00
+2|td03-api-marker|2026-12-02 17:08:50.339441+00
+restore_target network=none ports={}
+PASS: restored rows match evidence/TD03/source-rows.txt
+removed disposable restore-check and restore-check-data
+exit=0
+working after: postgres_id=8876a7e3d90ae9f6a0f66b048c47c6f714c327ccdce145196c3c89cf0b589b54 started=2026-12-02T17:09:00.486509141Z
+working rows after:
+1|td03-sql-marker|2026-12-02 17:08:50.067713+00
+2|td03-api-marker|2026-12-02 17:08:50.339441+00
+127.0.0.1:5432 - accepting connections

@@ -1,0 +1,5 @@
+reuse network td03-private {"course.environment":"course-lab","course.lab":"TD03"}
+reuse volume docker-delivery_pgdata {"course.environment":"course-lab","course.lab":"TD03"}
+reuse volume docker-delivery_course-secret {"course.environment":"course-lab","course.lab":"TD03"}
+in-volume /run/secrets owner=0:20001 mode=751 size=4096
+in-volume /run/secrets/postgres_password.txt owner=70:20001 mode=440 size=43

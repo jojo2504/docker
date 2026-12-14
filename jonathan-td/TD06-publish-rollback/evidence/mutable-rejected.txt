@@ -1,0 +1,5 @@
+ERROR: refusing 'delivery-api:mutable-tag': only an immutable ghcr.io/...@sha256:<64 hex> reference is accepted
+exit_code=2
+ERROR: refusing 'ghcr.io/jojo2504/docker-workshops/delivery-api:41eb910ec55c20f76387060a22d84597e08be34d': only an immutable ghcr.io/...@sha256:<64 hex> reference is accepted
+exit_code=2 (a full-SHA tag is still a mutable tag)
+running after rejection: ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8

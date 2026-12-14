@@ -1,0 +1,24 @@
+The push refers to repository [ghcr.io/jojo2504/docker-workshops/delivery-api]
+bcd2baa36994: Preparing
+034cbcb3f5ec: Preparing
+5a2a75037586: Preparing
+5f70bf18a086: Preparing
+b245ee64a72b: Preparing
+c321a426ca69: Preparing
+b54011271bdb: Preparing
+7ca599ccfc97: Preparing
+a6dc765193a5: Preparing
+c321a426ca69: Waiting
+b54011271bdb: Waiting
+7ca599ccfc97: Waiting
+a6dc765193a5: Waiting
+5f70bf18a086: Mounted from digital-asset/decentralized-canton-sync/docker/splice-app
+b245ee64a72b: Pushed
+bcd2baa36994: Pushed
+034cbcb3f5ec: Pushed
+c321a426ca69: Pushed
+7ca599ccfc97: Pushed
+5a2a75037586: Pushed
+b54011271bdb: Pushed
+a6dc765193a5: Pushed
+41eb910ec55c20f76387060a22d84597e08be34d: digest: sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8 size: 2200

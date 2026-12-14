@@ -1,0 +1,4 @@
+7d4a2a38686d595c379eb3e45d13ab2945d2ee67a78c9d3991fa628952b6c268
+127.0.0.1:5432 - accepting connections
+eb845c1536aebf55fffb553c8dae3dccb017ab9baa4d334dded549d4b706b9b5
+/delivery-api health=healthy image=ghcr.io/jojo2504/docker-workshops/delivery-api@sha256:63c40d28387014da4fee76f8b1aa0b36232abcbeafc8269b713d6824969f6ac8

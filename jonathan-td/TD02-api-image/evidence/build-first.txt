@@ -1,0 +1,57 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.50kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:44ff437bba879d4941b710a369a8f19266aea34b29002807f0c487fabc9eec9b
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 1.02kB done
+#5 DONE 0.0s
+
+#6 [runtime 1/6] FROM docker.io/library/python:3.12-slim@sha256:44ff437bba879d4941b710a369a8f19266aea34b29002807f0c487fabc9eec9b
+#6 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 267B done
+#7 DONE 0.0s
+
+#8 [builder 2/4] WORKDIR /build
+#8 CACHED
+
+#9 [builder 3/4] COPY requirements.txt ./
+#9 CACHED
+
+#10 [builder 4/4] RUN python -m venv /opt/venv     && /opt/venv/bin/pip install --no-cache-dir --require-hashes        --only-binary=:all: --requirement requirements.txt
+#10 CACHED
+
+#11 [runtime 2/6] RUN groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid 10001 --no-create-home        --home-dir /nonexistent --shell /usr/sbin/nologin app     && install -d -m 0755 -o root -g root /app/app
+#11 0.244 useradd warning: app's uid 10001 is greater than SYS_UID_MAX 999
+#11 DONE 0.3s
+
+#12 [runtime 3/6] WORKDIR /app
+#12 DONE 0.0s
+
+#13 [runtime 4/6] COPY --from=builder /opt/venv /opt/venv
+#13 DONE 0.2s
+
+#14 [runtime 5/6] COPY --chmod=0644 gunicorn.conf.py wsgi.py ./
+#14 DONE 0.0s
+
+#15 [runtime 6/6] COPY --chmod=0644 app/*.py ./app/
+#15 DONE 0.0s
+
+#16 exporting to image
+#16 exporting layers
+#16 exporting layers 0.7s done
+#16 writing image sha256:956b00b7afd32446f401c337f18a22d31dd9ddcdec6b3aefb996fe80b0aa1080 done
+#16 naming to docker.io/library/delivery-api:41eb910ec55c20f76387060a22d84597e08be34d done
+#16 DONE 0.7s
